@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageWatch · Installation USB</title>
+<style>
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:600}header .sp{flex:1}header a{color:var(--mut);font-size:13px;text-decoration:none}header a:hover{color:var(--fg)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--bad)}.dot.on{background:var(--ok)}
+main{max-width:760px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+h2{font-size:16px;margin:0 0 6px}
+.hint{color:var(--mut);font-size:13px}
+.nets{display:grid;grid-template-columns:24px 1fr 1fr;gap:8px;align-items:center;margin:14px 0 12px}
+.nets span{color:var(--mut);font-size:13px;text-align:right}
+input{width:100%;background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+input:focus{outline:2px solid var(--acc)}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button{background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{background:#343c48}button.primary{background:var(--acc);color:#111;border:none;font-weight:700}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.wait{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;margin-top:12px}
+.wait .t{display:block;font-size:18px;font-weight:700;margin-bottom:6px}
+.wait.on .t::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:10px;vertical-align:middle;animation:pulse 1.2s infinite}
+.wait.off{border-color:var(--warn)}.wait.off .t{color:var(--warn)}
+@keyframes pulse{50%{opacity:.2}}
+.job{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.job .top{display:flex;align-items:center;gap:10px}.job .top .sp{flex:1}
+.job .st{font-weight:700}.job.done{border-color:var(--ok)}.job.done .st{color:var(--ok)}.job.error{border-color:var(--bad)}.job.error .st{color:var(--bad)}
+.job .port{color:var(--mut);font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.bar{height:8px;background:#0b0d10;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:13px}ol li{margin:3px 0}
+</style></head><body>
+<header><span class="dot" id="conn"></span><h1>StageWatch · Installation USB</h1><span class="sp"></span><a href="/admin">← Dirigeant</a></header>
+<main>
+<section class="card">
+  <h2>1. Wi-Fi des montres</h2>
+  <div class="hint">Écrits dans chaque montre installée : 3 réseaux au maximum, en 2,4 GHz. La montre se connecte au premier disponible.
+    Les mots de passe restent sur ce laptop : ils ne sont ni dans le firmware ni sur GitHub.</div>
+  <div class="nets" id="nets"></div>
+  <div class="row"><button class="primary" id="save">Enregistrer</button><span class="msg hint" id="saved"></span></div>
+</section>
+<section class="card">
+  <h2>2. Brancher les montres</h2>
+  <div class="hint">Laisse cette page ouverte : chaque montre branchée est installée automatiquement.</div>
+  <div class="wait" id="wait"></div>
+  <div id="jobs"></div>
+  <ol>
+    <li>Une montre neuve démarre avec le numéro 1. Donne-lui son numéro avec la couronne : appui long, appuis courts jusqu'au bon numéro, puis appui long.</li>
+    <li>Les mises à jour suivantes se font sans câble : <b>⚙ Réglages montres</b> dans la page Dirigeant.</li>
+  </ol>
+  <div class="hint" style="margin-top:10px">Firmware installé : <b id="fw">…</b></div>
+</section>
+</main>
+<script src="/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let st = { wifi: [], jobs: [] }, formLoaded = false, saving = false;
+const ws = connectWS('install', m => {
+  if (m.type === 'install') { st = m; if (!formLoaded || saving) fillForm(); render() }
+  if (m.type === 'install-error') { saving = false; say(m.error, 'bad') }
+}, on => $('conn').classList.toggle('on', on));
+
+function fillForm() {
+  formLoaded = true;
+  if (saving) { saving = false; say('Enregistré ✓', 'ok') }
+  $('nets').innerHTML = [0, 1, 2].map(i => {
+    const n = st.wifi[i] || {};
+    return `<span>${i + 1}</span><input id="s${i}" maxlength="32" placeholder="Nom du réseau" value="${esc(n.ssid || '')}" autocomplete="off">
+      <input id="p${i}" type="password" maxlength="63" placeholder="${n.hasPass ? '•••••••• enregistré (vide = inchangé)' : 'Mot de passe'}" autocomplete="new-password">`;
+  }).join('');
+}
+function say(t, cls) { $('saved').textContent = t; $('saved').className = 'msg hint ' + (cls || '') }
+$('save').onclick = () => {
+  const nets = [];
+  for (const i of [0, 1, 2]) {
+    const ssid = $('s' + i).value.trim(), pass = $('p' + i).value;
+    if (!ssid) continue;
+    if (pass && pass.length < 8) { say('Réseau ' + (i + 1) + ' : mot de passe de 8 caractères minimum', 'bad'); return }
+    nets.push({ ssid, pass, keep: !pass });
+  }
+  saving = true;
+  if (!ws.send({ type: 'install-wifi', nets })) { saving = false; say('Pas connecté à StageWatch', 'bad') }
+};
+
+const phase = { connect: 'Connexion…', flash: 'Installation', done: '✓ Prête', error: '✗ Échec' };
+function render() {
+  $('fw').textContent = st.error ? 'indisponible (' + st.error + ')' : 'version ' + (st.fw || '?');
+  const ready = st.wifi.length > 0 && !st.error;
+  const busy = st.jobs.some(j => j.phase === 'connect' || j.phase === 'flash');
+  $('wait').className = 'wait ' + (ready ? 'on' : 'off');
+  $('wait').innerHTML = !ready
+    ? '<span class="t">Enregistre d\'abord au moins un Wi-Fi (étape 1)</span>Sans Wi-Fi, la montre ne pourrait pas rejoindre StageWatch.'
+    : `<span class="t">${busy ? 'Tu peux brancher une autre montre en même temps' : 'En attente d\'une montre…'}</span>
+       Branche-la avec un câble USB-C de <b>données</b>, allume-la (couronne 2 s) et touche l'écran pour la réveiller.`;
+  $('jobs').innerHTML = st.jobs.map(j => `
+    <div class="job ${j.phase}">
+      <div class="top"><span class="st">${phase[j.phase] || ''}${j.phase === 'flash' ? ' ' + j.pct + ' %' : ''}</span>
+        <span class="port">${esc(j.port.replace('/dev/cu.', ''))}${j.mac ? ' · ' + esc(j.mac) : ''}</span><span class="sp"></span>
+        ${j.phase === 'error' ? `<button data-retry="${esc(j.port)}">Réessayer</button>` : ''}</div>
+      <div class="hint" style="margin-top:4px">${esc(j.msg)}</div>
+      ${j.phase === 'flash' || j.phase === 'connect' ? `<div class="bar"><i style="width:${j.pct}%"></i></div>` : ''}
+    </div>`).join('');
+}
+$('jobs').onclick = e => { const b = e.target.closest('[data-retry]'); if (b) ws.send({ type: 'install-retry', port: b.dataset.retry }) };
+</script></body></html>

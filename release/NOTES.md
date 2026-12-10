@@ -1,4 +1,6 @@
 ## Nouveautés de cette version
+- **Installation USB des montres neuves** (page Installation USB) : branche une montre, StageWatch installe le firmware et les Wi-Fi tout seul. Mac et Windows, rien d'autre à installer.
+- Le firmware ne contient plus aucun mot de passe Wi-Fi : ils sont saisis dans StageWatch et restent sur ton ordinateur.
 - **Réglages des montres sans câble** (bouton ⚙ Réglages montres) : 3 réseaux Wi-Fi, luminosité, **mise à jour du firmware par le Wi-Fi**.
 - Vibration plus marquée mais discrète (3 impulsions, intensité 50 %).
 - Montres : 1 s d'appui pour allumer, menu « numéro » qui se ferme seul, logo sur l'écran d'info.
@@ -58,10 +60,18 @@ Pour arrêter : ferme la fenêtre noire.
 Les noms, les photos et l'historique sont enregistrés automatiquement : dans `Documents/StageWatch` sur Mac, et à côté de `StageWatch.exe` sur Windows.
 
 ## Avec les vraies montres
-Le laptop et les montres doivent être sur **le même Wi-Fi en 2,4 GHz**. Les montres trouvent le laptop toutes seules. Préparation des montres : voir [`firmware/README.md`](https://github.com/alainicolas/stage-watch/blob/main/firmware/README.md).
+Le laptop et les montres doivent être sur **le même Wi-Fi en 2,4 GHz**. Les montres trouvent le laptop toutes seules.
+
+### Installer des montres neuves (câble USB)
+1. Lance StageWatch et ouvre **Installation USB** (lien en haut de la page Dirigeant).
+2. Saisis le ou les Wi-Fi (3 au maximum) et clique sur **Enregistrer**.
+3. Branche une montre avec un câble USB-C de **données**, allume-la et touche l'écran. Elle est installée automatiquement (~30 s). Branche la suivante.
+4. Donne son numéro à chaque montre avec la couronne : appui long, appuis courts jusqu'au bon numéro, appui long.
+
+Sous Windows, si rien ne se passe au branchement, essaie un autre câble ou un autre port USB.
 
 ### Mettre à jour les montres (sans câble)
-Pour des montres qui ont déjà le firmware 0.2 ou plus récent :
+Pour des montres qui ont déjà le firmware 0.2.7 ou plus récent (avant : branche-les une fois sur Installation USB) :
 1. Télécharge **StageWatch-firmware.bin** ci-dessous.
 2. Dans la page Dirigeant : **⚙ Réglages montres** › **Déposer un firmware.bin…**, puis sélectionne les montres et clique sur **Mettre à jour**.
 3. Chaque montre doit être branchée ou à 50 % de batterie minimum. Elle redémarre toute seule (~30 s).

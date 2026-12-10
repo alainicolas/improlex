@@ -67,7 +67,7 @@ body.setup .cfg{display:block}body.setup .compose{display:none}
 .grid.nudge .w{animation:nudge .35s 2;border-color:var(--warn)}
 </style></head><body>
 <header><span class="dot" id="conn"></span><h1>StageWatch · Dirigeant</h1><span class="sp"></span>
-<button id="setupBtn" title="Réglages des montres : Wi-Fi, luminosité, mise à jour">⚙ Réglages montres</button><span id="ips" class="hint" style="margin:0"></span><a href="/public" target="_blank">Page public ↗</a><a href="/sim" target="_blank">Simulateur ↗</a></header>
+<button id="setupBtn" title="Réglages des montres : Wi-Fi, luminosité, mise à jour">⚙ Réglages montres</button><span id="ips" class="hint" style="margin:0"></span><a href="/public" target="_blank">Page public ↗</a><a href="/sim" target="_blank">Simulateur ↗</a><a href="/install" target="_blank" title="Installer le firmware et le Wi-Fi dans des montres neuves, par câble USB">Installation USB ↗</a></header>
 <main>
 <section>
   <div class="grid" id="grid"></div>
@@ -85,7 +85,7 @@ body.setup .cfg{display:block}body.setup .compose{display:none}
         <button id="wSend">Envoyer</button><button id="wDel" class="danger">Effacer ce réseau</button></div></section>
     <section><b>Luminosité</b>
       <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></section>
-    <section><b>Mise à jour du firmware</b> <span class="hint">Chaque montre se met à jour si elle est branchée ou à 50 % minimum.</span>
+    <section><b>Mise à jour du firmware</b> <span class="hint">Chaque montre se met à jour si elle est branchée ou à 50 % minimum. Montre neuve : <a href="/install" target="_blank" style="color:inherit">Installation USB</a>.</span>
       <div class="row"><span id="fwInfo" class="hint" style="margin:0">…</span><span class="sp"></span>
         <button id="fwPick">Déposer un firmware.bin…</button><input type="file" id="fwFile" accept=".bin" hidden>
         <button id="fwGo" class="primary" style="font-size:15px;padding:8px 16px">Mettre à jour</button></div></section>

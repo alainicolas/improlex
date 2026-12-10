@@ -16,6 +16,7 @@ Le port est **47800** (ou le suivant libre, jusqu’à 47809, s’il est déjà 
 | `http://localhost:47800/admin` | Dirigeant : choisir les destinataires, envoyer, voir l'état des montres |
 | `http://localhost:47800/public` | Écran de la salle (double-clic = plein écran) |
 | `http://localhost:47800/sim` | Simulateur de montres, pour tester sans matériel |
+| `http://localhost:47800/install` | Installation USB des montres neuves : firmware + Wi-Fi, automatiquement à chaque branchement |
 
 Premier lancement : macOS → clic droit › Ouvrir (app non signée). Windows → « Informations complémentaires › Exécuter quand même ». Autoriser l'accès réseau quand le pare-feu le demande.
 
@@ -35,7 +36,8 @@ Un message non confirmé est renvoyé automatiquement quand la montre se reconne
 - Le serveur planifie la file et envoie à la page public `{type:"send",batch:{id,to,text,delay,dur,reveal}}`. Réglages côté admin : `{type:"settings",animate,reveal}` (enregistrés dans `stagewatch-config.json`).
 
 ## Firmware des montres
-Voir `firmware/README.md`.
+Montres neuves : page **Installation USB** de StageWatch (Mac et Windows). Le firmware ne contient aucun mot de passe : les Wi-Fi saisis
+dans la page sont écrits dans la montre pendant l'installation. Détails : `firmware/README.md`.
 
 ## Développer
 `go run .` · build : `./build.sh` (Go ≥ 1.22).
