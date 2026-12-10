@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageWatch · Simulateur</title>
+<title>Improlex · Simulateur</title><link rel="icon" href="/crown.png">
 <style>
 :root{--bg:#1a1d22;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding:16px}
@@ -22,7 +22,7 @@ input,select,button{font:inherit;background:#2a313b;color:var(--fg);border:1px s
 .lbl{font-size:12px;color:var(--mut)}
 </style></head><body>
 <div class="bar">
-  <b>Simulateur de montres T-Watch S3</b>
+  <img src="/crown.png" alt="" style="height:22px"><b>Improlex · Simulateur de montres T-Watch S3</b>
   <label>Montres <select id="n"></select></label>
   <label>Taille <select id="scale">
     <option value="real">Taille réelle (1,54")</option><option value="1">240 px</option><option value="1.5" selected>Grand</option></select></label>
@@ -63,7 +63,7 @@ function setScale() {
   document.documentElement.style.setProperty('--px', px);
 }
 const n = document.getElementById('n');
-for (let i = 1; i <= 8; i++) n.innerHTML += `<option ${i === 3 ? 'selected' : ''}>${i}</option>`;
+for (let i = 1; i <= 14; i++) n.innerHTML += `<option ${i === 3 ? 'selected' : ''}>${i}</option>`;
 function rebuild() { location.hash = n.value; location.reload() }
 n.onchange = rebuild;
 if (location.hash) n.value = location.hash.slice(1);

@@ -1,107 +1,191 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageWatch · Dirigeant</title>
+<title>Improlex · Régie</title><link rel="icon" href="/crown.png">
 <style>
 :root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}header .sp{flex:1}header a{color:var(--mut);font-size:13px;text-decoration:none}header a:hover{color:var(--fg)}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--bad)}.dot.on{background:var(--ok)}
-main{display:grid;grid-template-columns:1fr 320px;gap:20px;padding:20px;max-width:1400px;margin:auto}
+button{background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
+button:hover{background:#343c48}button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+button.primary{background:var(--acc);color:#111;border:none;border-radius:10px;font-weight:700;font-size:17px;padding:12px 22px}
+button.primary:disabled{opacity:.4;cursor:default}button.danger{color:var(--bad)}button.small{padding:5px 10px;font-size:13px}
+button.icon{background:none;border:none;color:var(--mut);padding:6px;line-height:0;border-radius:6px}button.icon:hover{color:var(--fg);background:#2a313b}
+input[type=text],input[type=password],select{background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+textarea:focus,input:focus{outline:2px solid var(--acc)}
+.hint{color:var(--mut);font-size:12px}
+.opt{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;user-select:none}
+.opt input{accent-color:var(--acc);width:16px;height:16px}.opt.dis{opacity:.4;cursor:default}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+
+/* ---- En-tête ---- */
+header{display:flex;align-items:center;gap:10px;padding:10px 24px;border-bottom:1px solid var(--line);min-height:58px}
+header .logo{height:26px;display:block}
+header h1{font-size:18px;margin:0 6px 0 2px;font-weight:600;letter-spacing:-.01em}header .sp{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--bad);margin-right:4px}.dot.on{background:var(--ok)}
+.badge{display:none;background:var(--bad);color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;border-radius:6px;padding:3px 8px}
+#showBtn{border-color:var(--bad);color:#ffb3b5;font-weight:700}
+body.show #showBtn{background:var(--bad);color:#fff}
+/* Menu « Montres affichées » : s'ouvre toujours vers le bas */
+.dd{position:relative}
+#countBtn{display:flex;align-items:center;gap:6px}#countBtn b{color:var(--acc)}
+#countMenu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 10px 30px #0008;grid-template-columns:repeat(7,38px);gap:6px}
+#countMenu.open{display:grid}
+#countMenu button{padding:7px 0;font-variant-numeric:tabular-nums}
+
+/* ---- Régie ---- */
+main{display:grid;grid-template-columns:1fr 300px;gap:20px;padding:20px;max-width:1700px;margin:auto}
 @media(max-width:1000px){main{grid-template-columns:1fr}}
-/* 8 cases identiques : 4 x 2, hauteur fixe */
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.w{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;user-select:none;display:flex;flex-direction:column;gap:10px;position:relative;transition:border-color .15s}
-.w:hover{border-color:#47505d}
+body.nohist main{grid-template-columns:1fr}body.nohist aside{display:none}
+body.setup main,body.setup #histOpen{display:none!important}
+/* Cases identiques, même disposition que la page public (showLayout dans common.js) ; demi-ligne : centrée en hauteur */
+.grid{display:grid;gap:10px}
+.w{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;user-select:none;display:flex;flex-direction:column;gap:10px;position:relative;transition:border-color .15s}
+.w:hover{border-color:#47505d}.w.mus{border-color:#4a5260}
 .w.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .w.off .ph,.w.off .name{opacity:.45}
-.w .top{display:flex;align-items:center;gap:10px;min-width:0}
-.ph{width:40px;height:40px;border-radius:50%;flex:none;background:#2a313b center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:var(--mut);position:relative}
+.w .top{display:flex;align-items:center;gap:8px;min-width:0;padding-right:30px}
+.ph{width:34px;height:34px;border-radius:50%;flex:none;background:#2a313b center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--mut);position:relative}
 .ph .num{position:absolute;bottom:-4px;right:-4px;background:#000;color:var(--acc);border-radius:6px;font-size:11px;padding:0 5px;line-height:16px}
 .w .who{min-width:0;flex:1}
-.w .name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w .name{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w .note{color:var(--acc);font-size:14px;flex:none}
 .sd{width:8px;height:8px;border-radius:50%;flex:none;background:var(--bad)}.sd.ok{background:var(--ok)}.sd.wait{background:var(--warn)}
-.w .meta{font-size:12px;display:flex;gap:8px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
-.w .edit{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--mut);padding:4px;font-size:15px;opacity:0}
-.w:hover .edit{opacity:1}.w .edit:hover{color:var(--fg)}
-.w .last{aspect-ratio:1;width:100%;background:#000;border:1px solid #23272e;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;container-type:size}
+.w .meta{font-size:12px;display:flex;gap:8px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+/* Crayon : zone de clic franche (30 x 30), discret au repos */
+.w .edit{position:absolute;top:6px;right:6px;z-index:2;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:8px;color:var(--mut);opacity:.35}
+.w:hover .edit{opacity:1}.w .edit:hover{background:#2f3742;color:var(--fg)}
+body.show .w .edit{display:none}
+.w .last{aspect-ratio:1;width:100%;max-height:var(--maxh,none);background:#000;border:1px solid #23272e;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;container-type:size}
 /* mini écran : même grille 12 x 8 que la montre, mise à l'échelle de la case */
 .w .last .tgrid{--cw:min(7.4cqw,11cqh);--ch:min(10.5cqw,11.5cqh);--fs:min(9cqw,10cqh)}
 .w .last.empty{color:#333;font:bold 3em Arial,sans-serif}
 .w .lt{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-.st.ok{color:var(--ok)}.st.wait{color:var(--warn)}.st.no{color:var(--bad)}
+.st.ok{color:var(--ok)}.st.wait{color:var(--warn)}
 .bat.low{color:var(--bad);font-weight:700}
-.bar{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
-button{background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
-button:hover{background:#343c48}button.primary{background:var(--acc);color:#111;border:none;border-radius:10px;font-weight:700;font-size:17px;padding:12px 22px}
-button.primary:disabled{opacity:.4;cursor:default}button.danger{color:var(--bad)}
+.bar{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap;align-items:center}
+#extra{color:var(--warn);font-size:13px}
 .compose{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 textarea{width:100%;background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px;font:22px/1.3 system-ui,sans-serif;resize:none;height:90px}
-textarea:focus,input:focus{outline:2px solid var(--acc)}
-.row{display:flex;align-items:center;gap:12px;margin-top:10px}.row .sp{flex:1}.cnt{color:var(--mut);font-size:13px}.cnt.over{color:var(--bad)}
-.opt{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;user-select:none}
-.opt input{accent-color:var(--acc);width:16px;height:16px}
-.opt.dis{opacity:.4;cursor:default}
+.row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.row .sp{flex:1}.cnt{color:var(--mut);font-size:13px}.cnt.over{color:var(--bad)}
 .to{color:var(--mut);font-size:14px;margin-bottom:8px}.to b{color:var(--fg)}
 aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:calc(100vh - 100px);overflow:auto;position:sticky;top:20px}
-aside h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+aside .ah{display:flex;align-items:center;margin-bottom:10px}
+aside h2{font-size:13px;margin:0;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em;flex:1}
+#histOpen{display:none;position:fixed;right:0;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;border-radius:8px 0 0 8px;padding:12px 6px;font-size:13px;color:var(--mut)}
+body.nohist #histOpen{display:block}
 .h{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}.h .t{color:var(--mut);font-size:12px}
-.hint{color:var(--mut);font-size:12px;margin-top:8px}
+@keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.grid.nudge .w{animation:nudge .35s 2;border-color:var(--warn)}
+/* Mode Show : seulement ce qui sert pendant le spectacle */
+body.show .noshow{display:none!important}body.show .badge{display:inline-block}
+
+/* ---- Réglages : une page à part ---- */
+#settings{display:none;max-width:1100px;margin:auto;padding:24px 20px 60px}
+body.setup #settings{display:block}
+#settings .head{display:flex;align-items:center;margin-bottom:6px}#settings .head h2{margin:0;font-size:22px;flex:1}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
+.card h3{margin:0 0 4px;font-size:15px}
+.card.info{padding:12px 18px;background:transparent}.card.info b{color:var(--fg)}
+.url{cursor:pointer;user-select:all;border-bottom:1px dashed #5d6672}.url:hover{color:var(--acc)!important}
+.card .sub{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #232a33;white-space:nowrap}
+tbody tr{cursor:pointer}tr.off td{color:#5d6672}tr.selrow td{background:#ffd23f12}
+td .ota{color:var(--acc);white-space:normal}
+#settings input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
+
+/* ---- Fenêtres ---- */
 dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:20px;width:340px}
 dialog::backdrop{background:#000a}
 dialog h3{margin:0 0 14px}
 dialog .bigph{width:120px;height:120px;border-radius:50%;margin:0 auto 12px;background:#2a313b center/cover;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:var(--mut)}
-dialog input[type=text]{width:100%;background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:17px}
+dialog input[type=text]{width:100%;font-size:17px;padding:10px}
 dialog .btns{display:flex;gap:8px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
 dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-.cfg{display:none;background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:14px;margin-top:14px}
-body.setup .cfg{display:block}body.setup .compose{display:none}
-.cfg h3{margin:0 0 4px;font-size:15px}.cfg section{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px}
-.cfg input[type=text],.cfg input[type=password],.cfg select{background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
-.cfg .row{flex-wrap:wrap}
-.w .tech{display:none;font-size:11px;color:var(--mut);line-height:1.5}body.setup .w .tech{display:block}
-.w .tech .ota{color:var(--acc)}
-#setupBtn.on{background:var(--acc);color:#111;border:none}
-@keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.grid.nudge .w{animation:nudge .35s 2;border-color:var(--warn)}
+#setups{width:520px}
+.su{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.su .n{flex:1;min-width:0}.su .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{display:inline-block;background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;text-decoration:none;padding:5px 10px;font-size:13px}.btn:hover{background:#343c48}
 </style></head><body>
-<header><span class="dot" id="conn"></span><h1>StageWatch · Dirigeant</h1><span class="sp"></span>
-<button id="setupBtn" title="Réglages des montres : Wi-Fi, luminosité, mise à jour">⚙ Réglages montres</button><span id="ips" class="hint" style="margin:0"></span><a href="/public" target="_blank">Page public ↗</a><a href="/sim" target="_blank">Simulateur ↗</a><a href="/install" target="_blank" title="Installer le firmware et le Wi-Fi dans des montres neuves, par câble USB">Installation USB ↗</a></header>
+<header><span class="dot" id="conn"></span><img class="logo" src="/crown.png" alt=""><h1>Improlex · Régie</h1><span class="badge">SHOW</span><span class="sp"></span>
+  <div class="dd noshow"><button id="countBtn" title="Montres affichées dans la Régie et sur la page public">Montres affichées <b id="countVal">8</b><span class="ic" id="caret"></span></button><div id="countMenu"></div></div>
+  <button id="setupsBtn" class="noshow" title="Préparer un spectacle : noms, photos, musiciens, nombre de montres">Setups</button>
+  <button id="publicBtn" class="noshow" title="Ouvrir la page public (écran de la salle)">Page public</button>
+  <button id="setupBtn" class="noshow">Réglages</button>
+  <button id="showBtn" title="Mode Show : verrouille tout ce qui ne sert pas pendant le spectacle">Show</button>
+</header>
 <main>
 <section>
   <div class="grid" id="grid"></div>
   <div class="bar">
-    <button id="all">Tout sélectionner</button><button id="none">Tout désélectionner</button>
+    <button id="all">Tout sélectionner</button>
     <button id="clr" title="Efface l'écran des montres sélectionnées (et la case public)">Effacer l'écran</button>
-  </div>
-  <div class="cfg">
-    <h3>Réglages des montres</h3>
-    <div class="hint" style="margin:0">S'applique aux montres <b>sélectionnées et connectées</b>. Pas de câble : tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
-    <section><b>Wi-Fi</b> <span class="hint">3 réseaux mémorisés ; la montre prend celui qui est disponible. Le réseau utilisé en ce moment ne peut pas être modifié (sécurité). Envoyer remplace le nom <b>et</b> le mot de passe du réseau choisi.</span>
-      <div class="row"><select id="wSlot"><option value="0">Réseau 1</option><option value="1">Réseau 2</option><option value="2">Réseau 3</option></select>
-        <input type="text" id="wSsid" placeholder="Nom du réseau" maxlength="32">
-        <input type="password" id="wPass" placeholder="Mot de passe" maxlength="63">
-        <button id="wSend">Envoyer</button><button id="wDel" class="danger">Effacer ce réseau</button></div></section>
-    <section><b>Luminosité</b>
-      <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></section>
-    <section><b>Mise à jour du firmware</b> <span class="hint">Chaque montre se met à jour si elle est branchée ou à 50 % minimum. Montre neuve : <a href="/install" target="_blank" style="color:inherit">Installation USB</a>.</span>
-      <div class="row"><span id="fwInfo" class="hint" style="margin:0">…</span><span class="sp"></span>
-        <button id="fwPick">Déposer un firmware.bin…</button><input type="file" id="fwFile" accept=".bin" hidden>
-        <button id="fwGo" class="primary" style="font-size:15px;padding:8px 16px">Mettre à jour</button></div></section>
+    <span id="extra" class="noshow"></span>
   </div>
   <div class="compose">
     <div class="to" id="to"></div>
     <textarea id="txt" placeholder="Message… (Entrée pour envoyer, Maj+Entrée = retour ligne)"></textarea>
-    <div class="row"><span class="cnt" id="cnt"></span><span class="sp"></span>
-      <label class="opt" title="Le message apparaît en grand sur l'écran public, puis vole vers les cases des destinataires"><input type="checkbox" id="optAnim"> Animation public</label>
-      <label class="opt" id="optRevealL" title="La montre reçoit le message seulement quand il atterrit sur l'écran public (~6 s après l'envoi)"><input type="checkbox" id="optReveal"> Révélation public <span class="hint" style="margin:0">(montre retardée)</span></label>
+    <div class="row" style="flex-wrap:nowrap"><span class="cnt" id="cnt"></span><span class="sp"></span>
+      <label class="opt noshow" title="Le message apparaît en grand sur l'écran public, puis vole vers les cases des destinataires"><input type="checkbox" id="optAnim"> Animation public</label>
+      <label class="opt noshow" id="optRevealL" title="La montre reçoit le message seulement quand il atterrit sur l'écran public"><input type="checkbox" id="optReveal"> Révélation public <span class="hint">(montre retardée)</span></label>
       <button class="primary" id="send" disabled>Envoyer</button></div>
-    <div class="hint">Clic = sélectionner · ✎ = nom et photo · Touches 1–8 = choisir les montres, 0 = toutes / aucune (tant que le message est vide) · Échap = tout désélectionner · puis tape le message et Entrée</div>
+    <div class="hint noshow" id="help" style="margin-top:8px"></div>
   </div>
 </section>
-<aside><h2>Historique</h2><div id="hist"></div></aside>
+<aside><div class="ah"><h2>Historique</h2><button class="icon" id="histHide" title="Replier l'historique">⟩</button></div><div id="hist"></div></aside>
 </main>
+<button id="histOpen" title="Afficher l'historique">⟨ Historique</button>
+
+<!-- Réglages : page à part (les montres ne sont pas affichées) -->
+<div id="settings">
+  <div class="head"><h2>Réglages</h2><button id="setupClose">Retour à la régie</button></div>
+
+  <div class="card info"><span class="hint" id="ips">…</span></div>
+
+  <div class="card">
+    <h3>Simulateur</h3>
+    <div class="row" style="margin-top:6px"><button id="simBtn">Ouvrir le simulateur</button><span class="hint">des montres virtuelles, pour tester ou faire une démo sans matériel</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Page public</h3><div class="hint">Appliqué tout de suite sur l'écran de la salle.</div>
+    <div class="row"><span>Marges</span><input type="range" id="margin" min="0" max="15" step="1" value="0"><span id="marginV">0 %</span><span class="hint">si la TV ou le projecteur coupe les bords</span></div>
+    <div class="row"><input type="text" id="title" placeholder="Titre en haut de l'écran (vide = aucun)" maxlength="80" style="flex:1;min-width:240px"><button id="titleSend">Appliquer</button></div>
+  </div>
+
+  <div class="card">
+    <h3>Régie</h3>
+    <div class="row"><label class="opt"><input type="checkbox" id="optKeys"> Raccourcis clavier pour choisir les montres <span class="hint">(1–9, 10–14 en tapant les deux chiffres, 0 = toutes)</span></label></div>
+  </div>
+
+  <div class="card">
+    <h3>Montres</h3>
+    <div class="hint">Coche les montres à régler. Tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
+    <table><thead><tr><th><input type="checkbox" id="cAll" title="Toutes"></th><th>N°</th><th>Nom</th><th>État</th><th>Batterie</th><th>Firmware</th><th>Wi-Fi utilisé</th><th>Signal</th><th>Lum.</th><th>Réseaux mémorisés</th></tr></thead><tbody id="cRows"></tbody></table>
+    <div class="sub"><b>Wi-Fi</b> <span class="hint">3 réseaux mémorisés ; la montre prend celui qui est disponible. Le réseau utilisé en ce moment ne peut pas être modifié.</span>
+      <div class="row"><select id="wSlot"><option value="0">Réseau 1</option><option value="1">Réseau 2</option><option value="2">Réseau 3</option></select>
+        <input type="text" id="wSsid" placeholder="Nom du réseau" maxlength="32">
+        <span style="display:flex;min-width:220px"><input type="password" id="wPass" placeholder="Mot de passe" maxlength="63"></span>
+        <button id="wSend">Envoyer</button><button id="wDel" class="danger">Effacer ce réseau</button></div></div>
+    <div class="sub"><b>Luminosité</b>
+      <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></div>
+    <div class="sub"><b>Mise à jour du firmware</b> <span class="hint">Chaque montre se met à jour si elle est branchée ou à 50 % minimum. Montre neuve : Installation USB, juste en dessous.</span>
+      <div class="row"><span id="fwInfo" class="hint">…</span><span class="sp"></span>
+        <button id="fwPick">Déposer un firmware.bin…</button><input type="file" id="fwFile" accept=".bin" hidden>
+        <button id="fwGo" class="primary" style="font-size:15px;padding:8px 16px">Mettre à jour</button></div></div>
+  </div>
+
+  <div class="card">
+    <h3>Installation USB</h3>
+    <div class="row" style="margin-top:6px"><button id="usbBtn">Ouvrir l'installation USB</button><span class="hint">firmware et Wi-Fi dans des montres neuves, par câble</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Accès</h3><div class="hint">Mot de passe demandé pour la Régie, le simulateur et l'installation USB. Jamais pour la page public ni pour les montres. Il reste enregistré quand Improlex est relancé.</div>
+    <div class="row"><label class="opt"><input type="checkbox" id="pwOn"> Demander un mot de passe</label>
+      <span style="display:flex;min-width:280px"><input type="password" id="pw" placeholder="Nouveau mot de passe (vide = inchangé)" autocomplete="new-password"></span>
+      <button id="pwSave">Enregistrer</button><span id="pwMsg" class="msg hint"></span><span class="sp"></span><button id="logout">Se déconnecter</button></div>
+  </div>
+</div>
 
 <dialog id="dlg">
   <h3 id="dlgT"></h3>
@@ -111,20 +195,37 @@ body.setup .cfg{display:block}body.setup .compose{display:none}
     <button id="rmph" class="danger">Retirer la photo</button>
     <input type="file" id="file" accept="image/*" hidden>
   </div>
-  <label class="hint">Nom affiché (admin + public)</label>
+  <label class="hint">Nom affiché (Régie + public)</label>
   <input type="text" id="dlgName" maxlength="40">
+  <label class="opt" style="margin-top:14px"><input type="checkbox" id="dlgMus"> Musicien</label>
   <div class="end"><button id="dlgCancel">Annuler</button><button class="primary" id="dlgOk" style="font-size:15px;padding:8px 18px">Enregistrer</button></div>
+</dialog>
+
+<dialog id="setups">
+  <h3>Setups</h3>
+  <div class="hint" style="margin:0 0 8px">Un setup garde les noms, les photos, les musiciens, le nombre de montres affichées et le titre de la page public. Charger un setup les remplace.</div>
+  <div id="setupList"></div>
+  <div class="row"><input type="text" id="setupName" placeholder="Nom (ex. Match du 12 décembre)" maxlength="60" style="flex:1"><button id="setupSave" class="primary" style="font-size:15px;padding:9px 14px;white-space:nowrap">Enregistrer l'actuel</button></div>
+  <div class="row"><button id="setupReset" class="danger" title="8 montres, Participant 1 à 8, sans photo ni musicien, sans titre">Tout remettre à zéro</button></div>
+  <div class="row"><button id="setupImport">Importer un fichier…</button><input type="file" id="setupFile" accept=".json,application/json" hidden><span id="setupMsg" class="msg hint"></span><span class="sp"></span><button id="setupsClose">Fermer</button></div>
 </dialog>
 
 <script src="/common.js"></script>
 <script>
-let state = { watches: [], history: [] }; const sel = new Set();
+let state = { watches: [], history: [], settings: {} }; const sel = new Set(), cfgSel = new Set();
 const $ = id => document.getElementById(id);
-const ws = connectWS('admin', m => { if (m.type === 'state') { state = m; render(); syncOpts() } }, on => $('conn').classList.toggle('on', on));
-fetch('/api/info').then(r => r.json()).then(i => $('ips').textContent = 'IP : ' + i.ips.join(', ') + ' · port ' + i.port);
+const ws = connectWS('admin', m => { if (m.type === 'state') { state = m; render(); syncOpts(); renderSettings() } }, on => { $('conn').classList.toggle('on', on); if (!on) loginGuard('/admin') });
+$('caret').innerHTML = ICON.caret;
+pwToggle($('wPass')); pwToggle($('pw'));
 
-const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('');
+// Initiales : « Alain Nicolas » → AN ; « Participant 12 » → P12 (un numéro est gardé en entier)
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
 const phStyle = w => w.photo ? `style="background-image:url('${w.photo}')"` : '';
+// Montres affichées : 1..count (disposition : showLayout, la même que sur la page public)
+const count = () => state.settings.count || 8;
+const shown = () => state.watches.filter(w => w.id <= count());
+const isShown = id => id >= 1 && id <= count() && state.watches.some(w => w.id === id);
+const layoutNow = () => showLayout(shown().map(w => w.id), id => !!(state.watches.find(w => w.id === id) || {}).musician);
 // État = une pastille discrète (le détail au survol) ; texte seulement quand il faut agir
 function status(w) {
   if (!w.online) return ['no', 'Hors ligne'];
@@ -132,49 +233,69 @@ function status(w) {
   if (w.last && !w.last.acked) return ['wait', 'Message en attente de réception'];
   return ['ok', 'Connectée'];
 }
-const batText = w => w.battery >= 0 ? w.battery + ' %' : '';
+const batText = w => w.battery >= 0 ? w.battery + ' %' : '';
 function render() {
-  $('grid').innerHTML = state.watches.map(w => `
-    <div class="w ${sel.has(w.id) ? 'sel' : ''} ${w.online ? '' : 'off'}" data-id="${w.id}">
-      <button class="edit" data-edit="${w.id}" title="Nom et photo">✎</button>
+  for (const id of [...sel]) if (!isShown(id)) sel.delete(id);
+  const list = shown(), L = layoutNow();
+  sizeGrid(L);
+  const place = id => { const p = L.pos[id]; return p ? `grid-column:${p.col};grid-row:${p.span > 1 ? p.row + ' / span ' + p.span + ';align-self:center' : p.row}` : '' };
+  $('grid').innerHTML = list.map(w => `
+    <div class="w ${sel.has(w.id) ? 'sel' : ''} ${w.online ? '' : 'off'} ${w.musician ? 'mus' : ''}" data-id="${w.id}" style="${place(w.id)}">
+      <button class="edit" data-edit="${w.id}" title="Nom, photo, musicien">${ICON.edit}</button>
       <div class="top">
         <div class="ph" ${phStyle(w)}>${w.photo ? '' : esc(initials(w.name))}<span class="num">${w.id}</span></div>
-        <div class="who"><div class="name"><i class="sd ${status(w)[0]}" title="${status(w)[1]}"></i>${esc(w.name)}</div>
+        <div class="who"><div class="name"><i class="sd ${status(w)[0]}" title="${status(w)[1]}"></i>${w.musician ? '<span class="note" title="Musicien">♪</span>' : ''}${esc(w.name)}</div>
           <div class="meta">${w.online ? `<span class="bat ${w.battery >= 0 && w.battery < 20 ? 'low' : ''}" title="${w.usb ? 'Câble branché' : 'Sur batterie'}">${batText(w)}${w.usb ? ' · en charge' : ''}</span>` : '<span>Hors ligne</span>'}${w.sim ? '<span>simulateur</span>' : ''}</div></div>
       </div>
-      <div class="tech">${w.online && !w.sim ? `Firmware ${esc(w.fw || '?')} · ${w.slot >= 0 && w.wifi ? 'Wi-Fi ' + (w.slot + 1) + ' « ' + esc(w.wifi[w.slot]) + ' »' : 'Wi-Fi ?'} · ${w.rssi ? w.rssi + ' dBm' : ''} · lum. ${w.lum || '?'} %${w.mv ? ' · ' + (w.mv / 1000).toFixed(2) + ' V' : ''}<br>Réseaux : ${(w.wifi || []).map((n, i) => (i + 1) + '. ' + (n ? esc(n) : '—')).join(' ')}${w.ota ? `<br><span class="ota">${esc(w.ota)}</span>` : ''}` : 'hors ligne'}</div>
       <div class="last ${w.last ? '' : 'empty'}">${w.last ? `<div class="tgrid" data-txt="${esc(w.last.text)}"></div>` : w.id}</div>
-      <div class="lt">${w.last ? `<span>${hhmm(w.last.time)}</span><span>${w.last.acked ? '<span class="st ok">✓ reçu</span>' : w.last.pending ? '<span class="st wait">⏳ révélation</span>' : '<span class="st wait">… envoi</span>'}</span>` : '&nbsp;'}</div>
+      <div class="lt">${w.last ? `<span>${hhmm(w.last.time)}</span><span>${w.last.acked ? '<span class="st ok">✓ reçu</span>' : w.last.pending ? '<span class="st wait">révélation…</span>' : '<span class="st wait">… envoi</span>'}</span>` : '&nbsp;'}</div>
     </div>`).join('');
   $('grid').querySelectorAll('.tgrid[data-txt]').forEach(g => renderGrid(g, g.dataset.txt));
+  // Montres connectées mais au-delà du nombre affiché : on le signale (elles ne reçoivent rien d'ici)
+  const extra = state.watches.filter(w => w.online && w.id > count()).map(w => w.id);
+  $('extra').textContent = extra.length ? `Connectée${extra.length > 1 ? 's' : ''} mais non affichée${extra.length > 1 ? 's' : ''} : ${extra.join(', ')}` : '';
   const byId = Object.fromEntries(state.watches.map(w => [w.id, w]));
-  $('hist').innerHTML = state.history.slice().reverse().map(h => `
+  $('hist').innerHTML = (state.history || []).slice().reverse().map(h => `
     <div class="h"><div class="t">${hhmm(h.time)} → ${esc(byId[h.to]?.name || h.to)} ${h.acked ? '✓' : '<span style="color:var(--warn)">…</span>'}</div>${esc(h.text)}</div>`).join('') || '<div class="hint">Rien encore.</div>';
   updateCompose();
 }
+// Mini-écrans limités en hauteur pour que la zone de message reste visible
+function sizeGrid(L) {
+  const g = $('grid');
+  g.style.gridTemplateColumns = `repeat(${L.cols},minmax(0,1fr))`;
+  g.style.setProperty('--maxh', Math.max(70, (innerHeight - 450) / L.rows - 80) + 'px');
+}
+addEventListener('resize', () => sizeGrid(layoutNow()));
 function updateCompose() {
-  const names = state.watches.filter(w => sel.has(w.id)).map(w => w.name);
+  const list = shown(), names = list.filter(w => sel.has(w.id)).map(w => w.name);
   $('to').innerHTML = names.length === 0 ? 'Choisis un ou plusieurs destinataires ci-dessus'
-    : names.length === state.watches.length ? 'À : <b>Tout le monde</b>' : 'À : <b>' + names.map(esc).join(', ') + '</b>';
+    : names.length === list.length ? 'À : <b>Tout le monde</b>' : 'À : <b>' + names.map(esc).join(', ') + '</b>';
   const v = $('txt').value, n = [...v.replace(/\s/g, '')].length, fits = wrapGrid(v).ok;  // espaces non comptés ; la vraie limite = tenir dans l'écran 12 x 8
   $('cnt').classList.toggle('over', !fits);
   $('cnt').textContent = fits ? (n ? n + ' caractère' + (n > 1 ? 's' : '') : '') : 'Trop long pour l\'écran de la montre';
   $('send').disabled = !v.trim() || !fits;  // sans destinataire : le clic explique quoi faire
   $('send').textContent = names.length ? 'Envoyer' : 'Envoyer…';
+  $('all').textContent = allSelected() ? 'Tout désélectionner' : 'Tout sélectionner';
 }
 $('grid').addEventListener('click', e => {
-  const ed = e.target.closest('[data-edit]'); if (ed) { openEdit(+ed.dataset.edit); return }
+  const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); openEdit(+ed.dataset.edit); return }
   const c = e.target.closest('.w'); if (!c) return; const id = +c.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); render();
-  if (!document.body.classList.contains('setup')) $('txt').focus({ preventScroll: true });  // on peut taper le message tout de suite
+  $('txt').focus({ preventScroll: true });  // on peut taper le message tout de suite
 });
-$('all').onclick = () => { state.watches.forEach(w => sel.add(w.id)); render() };
-$('none').onclick = () => { sel.clear(); render() };
+// Un seul bouton : sélectionne tout, ou désélectionne tout si tout est déjà sélectionné
+const allSelected = () => { const l = shown(); return l.length > 0 && l.every(w => sel.has(w.id)) };
+$('all').onclick = () => { allSelected() ? sel.clear() : shown().forEach(w => sel.add(w.id)); render() };
 $('clr').onclick = () => { if (sel.size) ws.send({ type: 'clear', targets: [...sel] }) };
 $('txt').oninput = updateCompose;
 function syncOpts() {
-  const st = state.settings || { animate: true, reveal: false };
+  const st = state.settings, keys = st.shortcuts !== false;
   $('optAnim').checked = st.animate; $('optReveal').checked = st.reveal; $('optReveal').disabled = !st.animate;
   $('optRevealL').classList.toggle('dis', !st.animate);
+  $('countVal').textContent = count();
+  $('optKeys').checked = keys;
+  $('help').textContent = 'Clic = sélectionner · ' + (keys ? 'Touches 1–9 = choisir les montres (10–14 : taper les deux chiffres), 0 = toutes / aucune (tant que le message est vide) · ' : '') + 'Échap = tout désélectionner';
+  if (document.activeElement !== $('margin')) { $('margin').value = st.margin || 0; $('marginV').textContent = (st.margin || 0) + ' %' }
+  if (document.activeElement !== $('title')) $('title').value = st.title || '';
 }
 function pushOpts() { ws.send({ type: 'settings', animate: $('optAnim').checked, reveal: $('optAnim').checked && $('optReveal').checked }) }
 $('optAnim').onchange = pushOpts; $('optReveal').onchange = pushOpts;
@@ -190,28 +311,80 @@ function send() {
 $('send').onclick = send;
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } });
 document.addEventListener('keydown', e => {
-  if ($('dlg').open || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.body.classList.contains('setup') || document.querySelector('dialog[open]') || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
   // Dans le champ message, les chiffres sélectionnent tant que le message est vide (sinon ils s'écrivent)
   const inMsg = e.target === $('txt'), msgEmpty = !$('txt').value.trim();
   if (inMsg && !msgEmpty) return;
   if (e.key === 'Escape') { sel.clear(); render(); return }
-  if (e.key === '0') { e.preventDefault(); sel.size === state.watches.length ? sel.clear() : state.watches.forEach(w => sel.add(w.id)); render(); return }
-  const k = +e.key; if (k >= 1 && k <= 8) { e.preventDefault(); sel.has(k) ? sel.delete(k) : sel.add(k); render(); return }
+  if (/^[0-9]$/.test(e.key) && state.settings.shortcuts !== false) { e.preventDefault(); digit(+e.key); return }
   if (inMsg) return;
   // Une lettre tapée hors du champ part directement dans le message
-  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !document.body.classList.contains('setup')) $('txt').focus();
+  if (e.key.length === 1) $('txt').focus();
 });
+// Chiffres : 1–9 choisissent tout de suite ; « 1 » suivi vite (0,6 s) d'un chiffre 0–4 = montre 10–14 ; 0 seul = toutes / aucune
+let lastDigit = null;
+const toggleSel = id => { if (isShown(id)) sel.has(id) ? sel.delete(id) : sel.add(id) };
+function digit(k) {
+  const now = Date.now(), two = lastDigit && lastDigit.k === 1 && now - lastDigit.t < 600 && k <= 4 && isShown(10 + k);
+  lastDigit = { k, t: now };
+  if (two) { toggleSel(1); toggleSel(10 + k); lastDigit = null }  // annule le « 1 » tapé juste avant
+  else if (k === 0) { const l = shown(); sel.size === l.length ? sel.clear() : l.forEach(w => sel.add(w.id)) }
+  else toggleSel(k);
+  render();
+}
 
-// ---- Réglages des montres ----
-$('setupBtn').onclick = () => { $('setupBtn').classList.toggle('on', document.body.classList.toggle('setup')); loadFw() };
+// ---- Montres affichées : menu qui s'ouvre vers le bas ----
+for (let i = 1; i <= 14; i++) $('countMenu').innerHTML += `<button data-n="${i}">${i}</button>`;
+$('countBtn').onclick = e => { e.stopPropagation(); $('countMenu').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.n === count())); $('countMenu').classList.toggle('open') };
+$('countMenu').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { ws.send({ type: 'display', count: +b.dataset.n }); $('countMenu').classList.remove('open') } };
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) $('countMenu').classList.remove('open') });
+
+// ---- Page public, Show, historique (Show et historique mémorisés dans ce navigateur) ----
+$('publicBtn').onclick = () => window.open('/public', 'improlex-public');
+function setShow(on) {
+  document.body.classList.toggle('show', on); localStorage.setItem('improlex.show', on ? '1' : '');
+  $('showBtn').textContent = on ? 'Quitter le Show' : 'Show';
+  if (on) { setSetup(false); setHist(false); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('countMenu').classList.remove('open') }
+}
+$('showBtn').onclick = () => { const on = document.body.classList.contains('show'); if (!on || confirm('Quitter le mode Show ? Les réglages redeviennent accessibles.')) setShow(!on) };
+// Historique : replié par défaut ; ouvert seulement si on l'a ouvert (mémorisé dans ce navigateur)
+function setHist(open) { document.body.classList.toggle('nohist', !open); localStorage.setItem('improlex.hist', open ? '1' : '') }
+$('histHide').onclick = () => setHist(false); $('histOpen').onclick = () => setHist(true);
+setHist(!!localStorage.getItem('improlex.hist'));
+
+// ---- Réglages (page à part) ----
+function setSetup(on) {
+  document.body.classList.toggle('setup', on); $('setupBtn').classList.toggle('on', on);
+  if (on) { loadFw(); loadPw(); loadInfo(); renderSettings(); scrollTo(0, 0) }
+}
+$('setupBtn').onclick = () => setSetup(!document.body.classList.contains('setup'));
+$('setupClose').onclick = () => setSetup(false);
+setShow(!!localStorage.getItem('improlex.show'));
+function renderSettings() {
+  if (!document.body.classList.contains('setup')) return;
+  const rows = state.watches.filter(w => w.online || w.id <= count());
+  for (const id of [...cfgSel]) if (!rows.some(w => w.id === id)) cfgSel.delete(id);
+  $('cRows').innerHTML = rows.map(w => {
+    const net = w.online && !w.sim && w.slot >= 0 && w.wifi ? (w.slot + 1) + ' · ' + esc(w.wifi[w.slot]) : '—';
+    return `<tr class="${w.online ? '' : 'off'} ${cfgSel.has(w.id) ? 'selrow' : ''}" data-id="${w.id}">
+      <td><input type="checkbox" ${cfgSel.has(w.id) ? 'checked' : ''}></td><td>${w.id}</td><td>${w.musician ? '♪ ' : ''}${esc(w.name)}</td>
+      <td>${w.online ? (w.sim ? 'simulateur' : 'connectée') : 'hors ligne'}${w.ota ? `<div class="ota">${esc(w.ota)}</div>` : ''}</td>
+      <td>${w.online ? batText(w) + (w.mv ? ' · ' + (w.mv / 1000).toFixed(2) + ' V' : '') + (w.usb ? ' · câble' : '') : '—'}</td>
+      <td>${w.online ? esc(w.fw || '?') : '—'}</td><td>${net}</td><td>${w.online && w.rssi ? w.rssi + ' dBm' : '—'}</td><td>${w.online && w.lum ? w.lum + ' %' : '—'}</td>
+      <td class="hint">${w.online && !w.sim ? (w.wifi || []).map((n, i) => (i + 1) + '. ' + (n ? esc(n) : '—')).join('  ') : ''}</td></tr>`;
+  }).join('');
+  $('cAll').checked = rows.length > 0 && rows.every(w => cfgSel.has(w.id));
+}
+$('cRows').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return; const id = +tr.dataset.id; cfgSel.has(id) ? cfgSel.delete(id) : cfgSel.add(id); renderSettings() };
+$('cAll').onchange = () => { const rows = state.watches.filter(w => w.online || w.id <= count()); $('cAll').checked ? rows.forEach(w => cfgSel.add(w.id)) : cfgSel.clear(); renderSettings() };
 const cmd = m => ws.send(m) || (alert('Pas connecté au serveur : rien n\'a été envoyé'), false);
-const targets = () => { if (!sel.size) { alert('Sélectionne d\'abord une ou plusieurs montres'); return null } return [...sel] };
+const targets = () => { if (!cfgSel.size) { alert('Coche d\'abord une ou plusieurs montres dans le tableau'); return null } return [...cfgSel] };
 $('wSend').onclick = () => {
   const t = targets(); if (!t) return; const ssid = $('wSsid').value.trim();
   if (!ssid) { alert('Nom du réseau vide'); return }
   if (cmd({ type: 'wifi', targets: t, slot: +$('wSlot').value, ssid, pass: $('wPass').value })) $('wPass').value = '';
 };
-$('wDel').onclick = () => { const t = targets(); if (t && confirm('Effacer le réseau ' + (+$('wSlot').value + 1) + ' sur les montres sélectionnées ?')) cmd({ type: 'wifi', targets: t, slot: +$('wSlot').value, ssid: '', pass: '' }) };
+$('wDel').onclick = () => { const t = targets(); if (t && confirm('Effacer le réseau ' + (+$('wSlot').value + 1) + ' sur les montres cochées ?')) cmd({ type: 'wifi', targets: t, slot: +$('wSlot').value, ssid: '', pass: '' }) };
 $('lum').oninput = () => $('lumV').textContent = $('lum').value + ' %';
 $('lumSend').onclick = () => { const t = targets(); if (t) cmd({ type: 'lum', targets: t, value: +$('lum').value }) };
 async function loadFw() {
@@ -222,16 +395,81 @@ async function loadFw() {
 $('fwPick').onclick = () => $('fwFile').click();
 $('fwFile').onchange = async () => {
   const f = $('fwFile').files[0]; $('fwFile').value = ''; if (!f) return;
-  const r = await fetch('/api/firmware', { method: 'POST', body: f }); if (!r.ok) alert('Fichier refusé : ce n\'est pas un firmware StageWatch valide'); loadFw();
+  const r = await fetch('/api/firmware', { method: 'POST', body: f }); if (!r.ok) alert('Fichier refusé : ce n\'est pas un firmware Improlex valide'); loadFw();
 };
 $('fwGo').onclick = () => { const t = targets(); if (t && confirm('Mettre à jour ' + t.length + ' montre(s) ? Elles redémarrent ensuite (~30 s).')) cmd({ type: 'ota', targets: t }) };
+$('margin').oninput = () => { $('marginV').textContent = $('margin').value + ' %'; ws.send({ type: 'display', margin: +$('margin').value }) };
+$('titleSend').onclick = () => cmd({ type: 'display', title: $('title').value });
+$('title').addEventListener('keydown', e => { if (e.key === 'Enter') $('titleSend').click() });
+$('optKeys').onchange = () => ws.send({ type: 'display', shortcuts: $('optKeys').checked });
+$('simBtn').onclick = () => window.open('/sim', 'improlex-sim');
+$('usbBtn').onclick = () => window.open('/install', 'improlex-install');
+async function loadInfo() {
+  try { const i = await (await fetch('/api/info')).json();
+    $('ips').innerHTML = 'Page public sur un autre appareil (même Wi-Fi) : ' + i.ips.map(ip => `<b class="url" title="Cliquer pour copier">http://${esc(ip)}:${i.port}/public</b>`).join(' ou ') + ' <span id="copied" class="msg ok"></span>' } catch (_) {}
+}
+async function loadPw() { try { $('pwOn').checked = (await (await fetch('/api/password')).json()).enabled } catch (_) {} }
+function pwSay(t, ok) { $('pwMsg').textContent = t; $('pwMsg').className = 'msg hint ' + (ok ? 'ok' : 'bad') }
+$('pwSave').onclick = async () => {
+  const enabled = $('pwOn').checked, password = $('pw').value;
+  if (!enabled && !confirm('Désactiver le mot de passe ? N\'importe qui sur le Wi-Fi pourra ouvrir la Régie.')) return;
+  const r = await fetch('/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled, password }) });
+  if (r.ok) { $('pw').value = ''; pwSay(enabled ? (password ? 'Nouveau mot de passe enregistré' : 'Mot de passe activé') : 'Mot de passe désactivé', true) }
+  else pwSay((await r.json().catch(() => ({}))).error || 'Erreur', false);
+};
+$('logout').onclick = () => { location.href = '/logout' };
+// Adresse : un clic la sélectionne et la copie
+$('ips').onclick = e => {
+  const u = e.target.closest('.url'); if (!u) return;
+  const r = document.createRange(); r.selectNodeContents(u); getSelection().removeAllRanges(); getSelection().addRange(r);
+  const ok = () => { $('copied').textContent = 'copié'; setTimeout(() => $('copied').textContent = '', 1500) };
+  if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(u.textContent).then(ok, () => {}); else if (document.execCommand('copy')) ok();
+};
 
-// ---- Édition nom + photo ----
+// ---- Setups ----
+const setupSay = (t, ok) => { $('setupMsg').textContent = t; $('setupMsg').className = 'msg hint ' + (ok ? 'ok' : 'bad') };
+async function api(body) {
+  const r = await fetch('/api/setups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Erreur'); return j;
+}
+async function loadSetups() {
+  const list = await (await fetch('/api/setups')).json();
+  $('setupList').innerHTML = list.length ? list.map(s => `<div class="su"><div class="n"><b>${esc(s.name)}</b><span class="hint">${new Date(s.saved).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${s.count} montres</span></div>
+    <button class="small" data-load="${esc(s.name)}">Charger</button><a class="btn" href="/api/setups?export=${encodeURIComponent(s.name)}" download>Exporter</a><button class="icon" data-del="${esc(s.name)}" title="Supprimer">${ICON.trash}</button></div>`).join('')
+    : '<div class="hint">Aucun setup enregistré.</div>';
+}
+$('setupsBtn').onclick = () => { setupSay(''); $('setups').showModal(); loadSetups() };
+$('setupsClose').onclick = () => $('setups').close();
+$('setupList').onclick = async e => {
+  const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
+  try {
+    if (l && confirm('Charger « ' + l.dataset.load + ' » ? Les noms, photos, musiciens, nombre de montres et titre actuels sont remplacés.')) { await api({ action: 'load', name: l.dataset.load }); setupSay('« ' + l.dataset.load + ' » chargé', true) }
+    if (d && confirm('Supprimer le setup « ' + d.dataset.del + ' » ?')) { await api({ action: 'delete', name: d.dataset.del }); loadSetups() }
+  } catch (err) { setupSay(err.message) }
+};
+$('setupSave').onclick = async () => {
+  const name = $('setupName').value.trim(); if (!name) { setupSay('Donne un nom au setup'); return }
+  try { await api({ action: 'save', name }); $('setupName').value = ''; setupSay('« ' + name + ' » enregistré', true); loadSetups() } catch (err) { setupSay(err.message) }
+};
+$('setupName').addEventListener('keydown', e => { if (e.key === 'Enter') $('setupSave').click() });
+$('setupReset').onclick = async () => {
+  if (!confirm('Tout remettre à zéro ? 8 montres, noms « Participant 1 » à « Participant 8 », sans photo, sans musicien, sans titre. Les setups enregistrés sont gardés.')) return;
+  try { await api({ action: 'reset' }); setupSay('Remis à zéro', true) } catch (err) { setupSay(err.message) }
+};
+$('setupImport').onclick = () => $('setupFile').click();
+$('setupFile').onchange = async () => {
+  const f = $('setupFile').files[0]; $('setupFile').value = ''; if (!f) return;
+  const r = await fetch('/api/setups?import', { method: 'POST', body: f }); const j = await r.json().catch(() => ({}));
+  if (r.ok) { setupSay('« ' + j.name + ' » importé : clique sur Charger pour l\'utiliser', true); loadSetups() } else setupSay(j.error || 'Fichier refusé');
+};
+
+// ---- Édition nom + photo + musicien ----
 let editId = 0, pendingPhoto = null, removePhoto = false;
 function setBig(url, name) { const b = $('dlgPh'); b.style.backgroundImage = url ? `url('${url}')` : ''; b.textContent = url ? '' : initials(name || '?') }
 function openEdit(id) {
+  if (document.body.classList.contains('show')) return;
   const w = state.watches.find(x => x.id === id); editId = id; pendingPhoto = null; removePhoto = false;
-  $('dlgT').textContent = 'Montre ' + id; $('dlgName').value = w.name; setBig(w.photo, w.name); $('dlg').showModal(); $('dlgName').select();
+  $('dlgT').textContent = 'Montre ' + id; $('dlgName').value = w.name; $('dlgMus').checked = !!w.musician; setBig(w.photo, w.name); $('dlg').showModal(); $('dlgName').select();
 }
 $('pick').onclick = () => $('file').click();
 $('file').onchange = async () => {
@@ -242,7 +480,7 @@ $('rmph').onclick = () => { pendingPhoto = null; removePhoto = true; setBig('', 
 $('dlgCancel').onclick = () => $('dlg').close();
 $('dlgOk').onclick = async () => {
   const id = editId, name = $('dlgName').value.trim();
-  ws.send({ type: 'rename', id, name });
+  ws.send({ type: 'rename', id, name, musician: $('dlgMus').checked });
   try {
     if (pendingPhoto) await fetch('/api/photo?id=' + id, { method: 'POST', body: pendingPhoto });
     else if (removePhoto) await fetch('/api/photo?id=' + id, { method: 'DELETE' });

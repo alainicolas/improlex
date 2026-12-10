@@ -1,15 +1,15 @@
 # Firmware T-Watch S3
 
 ## Installer des montres neuves (Mac ou Windows, rien à installer)
-Dans StageWatch, page **Installation USB** (lien en haut de la page Dirigeant, ou `http://localhost:47800/install`) :
+Dans Improlex, page **Installation USB** (lien en haut de la Régie, ou `http://localhost:47800/install`) :
 1. Vérifier les **Wi-Fi** (3 au maximum, en 2,4 GHz). Ils sont écrits dans chaque montre installée. Les mots de passe restent sur le laptop
-   (`stagewatch-config.json`) : ils ne sont **ni dans le firmware ni sur GitHub**.
+   (`improlex-config.json`) : ils ne sont **ni dans le firmware ni sur GitHub**.
 2. Brancher une montre (câble USB-C de **données**), l'allumer (couronne 2 s) et toucher l'écran pour la réveiller.
    Tant que la page est ouverte, chaque montre branchée est installée automatiquement (~30 s) puis redémarre. On peut enchaîner les montres.
 3. Lui donner son numéro avec la couronne (voir plus bas). Une montre neuve démarre avec le numéro 1.
 
-Ensuite, tout passe par le Wi-Fi : mises à jour du firmware, réseaux, luminosité (**⚙ Réglages montres** dans la page Dirigeant).
-Aucune IP à configurer : la montre trouve le laptop toute seule (annonce réseau envoyée par StageWatch chaque seconde).
+Ensuite, tout passe par le Wi-Fi : mises à jour du firmware, réseaux, luminosité (**Réglages** dans la Régie).
+Aucune IP à configurer : la montre trouve le laptop toute seule (annonce réseau envoyée par Improlex chaque seconde).
 
 Le firmware installé est celui de `install/`, embarqué dans l'app. Pas besoin de le changer à chaque version, puisque les montres se mettent
 ensuite à jour sans fil. Pour le remplacer : `./firmware/make-install.sh`, puis `./build.sh`.
@@ -39,7 +39,7 @@ Logs pour diagnostiquer (câble branché) : `pio run -e twatch-debug -t upload &
 | Geste | Effet |
 |---|---|
 | appui court | écran éteint : le rallume. Sinon : écran d’info 5 s (numéro, Wi-Fi, serveur, batterie, version) ; un 2e appui court revient tout de suite à l’accueil |
-| appui long (~1,5 s) | menu « Numéro de montre » : appuis courts = 1→8, appui long = valider. Sans appui pendant 8 s : on quitte sans rien changer |
+| appui long (~1,5 s) | menu « Numéro de montre » : appuis courts = 1→14, appui long = valider. Sans appui pendant 8 s : on quitte sans rien changer |
 | appui 6 s | extinction (rallumer : 2 s) |
 
 ## À l'écran

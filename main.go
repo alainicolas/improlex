@@ -1,5 +1,5 @@
-// StageWatch : envoie des messages courts à des montres sur scène.
-// Un seul exécutable : hub WebSocket + pages /admin, /public, /sim, /install (installation USB des montres).
+// Improlex : régie d'un spectacle d'impro, envoie des messages courts aux montres des improvisateurs.
+// Un seul exécutable : hub WebSocket + pages /admin (Régie), /public, /sim, /install (installation USB des montres).
 package main
 
 import (
@@ -34,7 +34,7 @@ const (
 	pongWait     = 30 * time.Second
 	pingInterval = 10 * time.Second
 	writeWait    = 5 * time.Second
-	maxWatches   = 8
+	maxWatches   = 14
 )
 
 // ---------- Modèle ----------
@@ -69,6 +69,7 @@ type Watch struct {
 	RSSI       int      `json:"rssi"`           // signal Wi-Fi (dBm)
 	Lum        int      `json:"lum"`            // luminosité (%)
 	OTA        string   `json:"ota,omitempty"`  // état de la mise à jour en cours
+	Musician   bool     `json:"musician"`       // musicien : toujours à droite (Régie et page public)
 	conn       *client
 }
 
@@ -81,6 +82,54 @@ type Config struct {
 	Reveal bool `json:"reveal"`
 	// Réseaux écrits dans les montres par l'installation USB (mots de passe : seulement sur ce laptop)
 	InstallWiFi []WiFiNet `json:"installWifi,omitempty"`
+	// Composition : montres affichées (1..Count) et montres des musiciens (toujours à droite)
+	Count     int   `json:"count,omitempty"`
+	Musicians []int `json:"musicians,omitempty"`
+	Musician  int   `json:"musician,omitempty"` // ancien format (un seul musicien), repris au chargement
+	// Raccourcis clavier de la Régie (1–9, 10–14, 0) pour choisir les montres ; nil = activés
+	Shortcuts *bool `json:"shortcuts,omitempty"`
+	// Page public : titre en haut (vide = aucun) et marges (% de l'écran, pour les TV qui rognent les bords)
+	PublicTitle  string  `json:"publicTitle,omitempty"`
+	PublicMargin int     `json:"publicMargin,omitempty"`
+	Auth         AuthCfg `json:"auth"`
+}
+
+const defaultCount = 8
+
+func (h *Hub) isMusician(id int) bool {
+	for _, m := range h.cfg.Musicians {
+		if m == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *Hub) setMusician(id int, on bool) {
+	list := []int{}
+	for _, m := range h.cfg.Musicians {
+		if m != id {
+			list = append(list, m)
+		}
+	}
+	if on {
+		list = append(list, id)
+		sort.Ints(list)
+	}
+	h.cfg.Musicians = list
+	if w, ok := h.watches[id]; ok {
+		w.Musician = on
+	}
+}
+
+func (h *Hub) shortcuts() bool { return h.cfg.Shortcuts == nil || *h.cfg.Shortcuts }
+
+// Nombre de montres affichées (Régie et page public)
+func (h *Hub) count() int {
+	if h.cfg.Count < 1 || h.cfg.Count > maxWatches {
+		return defaultCount
+	}
+	return h.cfg.Count
 }
 
 type client struct {
@@ -108,7 +157,11 @@ type Hub struct {
 
 func newHub(dataDir string) *Hub {
 	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, installers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
-	h.cfgPath = filepath.Join(dataDir, "stagewatch-config.json")
+	h.cfgPath = filepath.Join(dataDir, "improlex-config.json")
+	// Ancien nom (StageWatch) : on reprend les réglages
+	if old := filepath.Join(dataDir, "stagewatch-config.json"); fileExists(old) && !fileExists(h.cfgPath) {
+		_ = os.Rename(old, h.cfgPath)
+	}
 	h.dataDir = dataDir
 	h.cfg = Config{Names: map[string]string{}, Photos: map[string]int64{}}
 	if b, err := os.ReadFile(h.cfgPath); err == nil {
@@ -122,8 +175,12 @@ func newHub(dataDir string) *Hub {
 			h.cfg.Photos = map[string]int64{}
 		}
 	}
+	h.ensureAuth()
+	if h.cfg.Musician > 0 && len(h.cfg.Musicians) == 0 { // ancien format
+		h.cfg.Musicians, h.cfg.Musician = []int{h.cfg.Musician}, 0
+	}
 	for i := 1; i <= maxWatches; i++ {
-		h.watches[i] = &Watch{ID: i, Name: h.nameOf(i), Battery: -1, Photo: h.photoOf(i)}
+		h.watches[i] = &Watch{ID: i, Name: h.nameOf(i), Battery: -1, Photo: h.photoOf(i), Musician: h.isMusician(i)}
 	}
 	_ = os.MkdirAll(filepath.Join(dataDir, "logs"), 0o755)
 	lp := filepath.Join(dataDir, "logs", "show-"+time.Now().Format("2006-01-02")+".log")
@@ -251,11 +308,15 @@ func (h *Hub) stateLocked() map[string]any {
 		list = append(list, h.watches[id])
 	}
 	hist := h.history
+	if hist == nil {
+		hist = []Message{} // jamais null : la Régie attend une liste
+	}
 	if len(hist) > 50 {
 		hist = hist[len(hist)-50:]
 	}
 	return map[string]any{"type": "state", "watches": list, "history": hist,
-		"settings": map[string]bool{"animate": h.animate(), "reveal": h.cfg.Reveal}}
+		"settings": map[string]any{"animate": h.animate(), "reveal": h.cfg.Reveal, "count": h.count(),
+			"title": h.cfg.PublicTitle, "margin": h.cfg.PublicMargin, "shortcuts": h.shortcuts()}}
 }
 
 func (h *Hub) pushState() { h.broadcastViewers(h.stateLocked()) }
@@ -355,6 +416,8 @@ func ifs(cond bool, a, b string) string {
 }
 
 const offlineNote = "  [montre hors ligne, sera livré à la reconnexion]"
+
+func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // writeAtomic : écrit dans un fichier temporaire puis le renomme (jamais de fichier à moitié écrit)
 func writeAtomic(path string, b []byte) error {
@@ -647,32 +710,37 @@ var upgrader = websocket.Upgrader{
 }
 
 type inMsg struct {
-	Type    string          `json:"type"`
-	ID      int             `json:"id"`
-	Battery *int            `json:"battery"`
-	MsgID   int64           `json:"msgId"`
-	Sim     bool            `json:"sim"`
-	MV      int             `json:"mv"`
-	USB     bool            `json:"usb"`
-	Chg     bool            `json:"chg"`
-	FW      string          `json:"fw"`
-	Targets json.RawMessage `json:"targets"`
-	Text    string          `json:"text"`
-	Name    string          `json:"name"`
-	Animate bool            `json:"animate"`
-	Reveal  bool            `json:"reveal"`
-	WiFi    []string        `json:"wifi"`
-	Slot    *int            `json:"slot"`
-	RSSI    int             `json:"rssi"`
-	Lum     int             `json:"lum"`
-	Value   int             `json:"value"`
-	SSID    string          `json:"ssid"`
-	Pass    string          `json:"pass"`
-	State   string          `json:"state"`
-	Pct     *int            `json:"pct"`
-	Err     string          `json:"err"`
-	Nets    []netIn         `json:"nets"`
-	Port    string          `json:"port"`
+	Type      string          `json:"type"`
+	ID        int             `json:"id"`
+	Battery   *int            `json:"battery"`
+	MsgID     int64           `json:"msgId"`
+	Sim       bool            `json:"sim"`
+	MV        int             `json:"mv"`
+	USB       bool            `json:"usb"`
+	Chg       bool            `json:"chg"`
+	FW        string          `json:"fw"`
+	Targets   json.RawMessage `json:"targets"`
+	Text      string          `json:"text"`
+	Name      string          `json:"name"`
+	Animate   bool            `json:"animate"`
+	Reveal    bool            `json:"reveal"`
+	WiFi      []string        `json:"wifi"`
+	Slot      *int            `json:"slot"`
+	RSSI      int             `json:"rssi"`
+	Lum       int             `json:"lum"`
+	Value     int             `json:"value"`
+	SSID      string          `json:"ssid"`
+	Pass      string          `json:"pass"`
+	State     string          `json:"state"`
+	Pct       *int            `json:"pct"`
+	Err       string          `json:"err"`
+	Nets      []netIn         `json:"nets"`
+	Port      string          `json:"port"`
+	Count     int             `json:"count"`
+	Title     *string         `json:"title"`
+	Margin    *int            `json:"margin"`
+	Musician  *bool           `json:"musician"`
+	Shortcuts *bool           `json:"shortcuts"`
 }
 
 // Réseau saisi dans la page /install (keep : mot de passe vide = garder celui déjà enregistré)
@@ -703,6 +771,10 @@ func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 	role := r.URL.Query().Get("role")
 	if role != "watch" && role != "admin" && role != "public" && role != "install" {
 		http.Error(w, "role invalide", 400)
+		return
+	}
+	if (role == "admin" || role == "install") && !h.authed(r) {
+		http.Error(w, "mot de passe requis", http.StatusUnauthorized)
 		return
 	}
 	conn, err := upgrader.Upgrade(w, r, nil)
@@ -836,6 +908,24 @@ func (h *Hub) handle(c *client, m inMsg) {
 			h.logf("RÉGLAGES animation=%v révélation=%v", a, m.Reveal)
 			h.pushState()
 			h.mu.Unlock()
+		case "display": // composition et page public
+			h.mu.Lock()
+			if m.Count >= 1 && m.Count <= maxWatches {
+				h.cfg.Count = m.Count
+			}
+			if m.Title != nil {
+				t := []rune(strings.TrimSpace(*m.Title))
+				h.cfg.PublicTitle = string(t[:min(len(t), 80)])
+			}
+			if m.Margin != nil {
+				h.cfg.PublicMargin = max(0, min(15, *m.Margin))
+			}
+			if m.Shortcuts != nil {
+				h.cfg.Shortcuts = m.Shortcuts
+			}
+			h.saveCfg()
+			h.pushState()
+			h.mu.Unlock()
 		case "rename":
 			h.mu.Lock()
 			if w, ok := h.watches[m.ID]; ok {
@@ -845,6 +935,9 @@ func (h *Hub) handle(c *client, m inMsg) {
 				}
 				h.cfg.Names[strconv.Itoa(m.ID)] = string(name)
 				w.Name = h.nameOf(m.ID)
+				if m.Musician != nil {
+					h.setMusician(m.ID, *m.Musician)
+				}
 				h.saveCfg()
 				h.pushState()
 			}
@@ -945,21 +1038,36 @@ func announce(port int) {
 
 func main() {
 	log.SetFlags(0)
+	setConsoleTitle("Improlex")
 	port := flag.Int("port", 0, "port HTTP/WebSocket (par défaut : 47800, ou le suivant libre)")
 	noBrowser := flag.Bool("no-browser", false, "ne pas ouvrir le navigateur")
+	resetPw := flag.Bool("reset-password", false, "mot de passe oublié : remet « "+defaultPassword+" » et l'active")
 	flag.Parse()
 
 	h := newHub(dataDir())
+	if *resetPw {
+		h.mu.Lock()
+		h.cfg.Auth.Disabled = false
+		h.cfg.Auth.Salt = randHex(16)
+		h.cfg.Auth.Hash = hashPass(h.cfg.Auth.Salt, defaultPassword)
+		h.saveCfg()
+		h.logf("ACCÈS : mot de passe remis à « %s » (-reset-password)", defaultPassword)
+		h.mu.Unlock()
+	}
 	h.inst = newInstaller(h)
 	go h.inst.run()
 	sub, _ := fs.Sub(webFS, "web")
 	files := http.FileServer(http.FS(sub))
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ws", h.serveWS)
-	mux.HandleFunc("/api/photo", h.servePhotoAPI)
+	// Ouverts : page public, photos, montres (WebSocket role=watch, firmware). Tout le reste : mot de passe.
+	mux.HandleFunc("/ws", h.serveWS) // vérifie le mot de passe pour les rôles admin et install
+	mux.HandleFunc("/api/photo", h.protect(h.servePhotoAPI))
 	mux.HandleFunc("/photo/", h.servePhoto)
-	mux.HandleFunc("/api/firmware", h.serveFirmwareAPI)
+	mux.HandleFunc("/api/firmware", h.protect(h.serveFirmwareAPI))
+	mux.HandleFunc("/api/setups", h.protect(h.serveSetupsAPI))
+	mux.HandleFunc("/api/password", h.protect(h.servePasswordAPI))
+	mux.HandleFunc("/logout", h.serveLogout)
 	mux.HandleFunc("/firmware.bin", func(w http.ResponseWriter, r *http.Request) {
 		// Lu en mémoire et envoyé d'un bloc : le client de mise à jour de l'ESP32 parle HTTP/1.0
 		b, err := os.ReadFile(h.firmwarePath())
@@ -974,10 +1082,10 @@ func main() {
 		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 		w.Write(b)
 	})
-	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/info", h.protect(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(enc(map[string]any{"ips": localIPs(), "port": *port}))
-	})
+	}))
 	// Pages et scripts : jamais de cache, pour que le navigateur prenne toujours la version de l'exécutable lancé.
 	noCache := func(w http.ResponseWriter) { w.Header().Set("Cache-Control", "no-store") }
 	page := func(name string) http.HandlerFunc {
@@ -987,14 +1095,22 @@ func main() {
 			files.ServeHTTP(w, r)
 		}
 	}
-	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	mux.HandleFunc("/admin", page("admin"))
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/crown.png", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("/admin", h.protect(page("admin")))
 	mux.HandleFunc("/public", page("public"))
-	mux.HandleFunc("/sim", page("sim"))
-	mux.HandleFunc("/install", page("install"))
+	mux.HandleFunc("/sim", h.protect(page("sim")))
+	mux.HandleFunc("/install", h.protect(page("install")))
+	mux.HandleFunc("/login", h.serveLogin(page("login")))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			http.Redirect(w, r, "/admin", http.StatusFound)
+			return
+		}
+		// Les pages ne passent que par leurs adresses (/admin, /sim…), jamais par leur fichier .html
+		if strings.HasSuffix(r.URL.Path, ".html") || strings.HasSuffix(r.URL.Path, "/") {
+			http.NotFound(w, r)
 			return
 		}
 		noCache(w)
@@ -1002,7 +1118,7 @@ func main() {
 	})
 
 	// Port : celui demandé, sinon 47800 ou le premier libre jusqu'à 47809.
-	// On teste aussi 127.0.0.1 : une autre app peut n'écouter que là, et masquer StageWatch dans le navigateur.
+	// On teste aussi 127.0.0.1 : une autre app peut n'écouter que là, et masquer Improlex dans le navigateur.
 	var ln net.Listener
 	var err error
 	tryPort := func(p int) (net.Listener, error) {
@@ -1024,18 +1140,21 @@ func main() {
 		}
 	}
 	if err != nil {
-		fmt.Printf("\nImpossible d'ouvrir le port %d (StageWatch est peut-être déjà lancé, ou le port est utilisé par une autre app)\n%v\n\nAppuie sur Entrée pour fermer.", *port, err)
+		fmt.Printf("\nImpossible d'ouvrir le port %d (Improlex est peut-être déjà lancé, ou le port est utilisé par une autre app)\n%v\n\nAppuie sur Entrée pour fermer.", *port, err)
 		fmt.Scanln()
 		os.Exit(1)
 	}
 
 	fmt.Println("==============================================")
-	fmt.Println("  StageWatch est lancé")
+	fmt.Println("  Improlex est lancé")
 	fmt.Println("==============================================")
-	fmt.Printf("  Dirigeant : http://localhost:%d/admin\n", *port)
-	fmt.Printf("  Public    : http://localhost:%d/public\n", *port)
-	fmt.Printf("  Simulateur: http://localhost:%d/sim\n", *port)
-	fmt.Printf("  Installation USB des montres : http://localhost:%d/install\n", *port)
+	fmt.Printf("  Régie  : http://localhost:%d/admin\n", *port)
+	fmt.Printf("  Public : http://localhost:%d/public\n", *port)
+	h.mu.Lock()
+	if !h.cfg.Auth.Disabled && hashPass(h.cfg.Auth.Salt, defaultPassword) == h.cfg.Auth.Hash {
+		fmt.Printf("  Mot de passe : %s (à changer dans la Régie, Réglages › Accès)\n", defaultPassword)
+	}
+	h.mu.Unlock()
 	fmt.Println("  Adresses de ce laptop (les montres visent l'une d'elles) :")
 	for _, ip := range localIPs() {
 		fmt.Printf("     ws://%s:%d/ws\n", ip, *port)

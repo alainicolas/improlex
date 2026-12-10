@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Improlex · Connexion</title><link rel="icon" href="/crown.png">
+<style>
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--bad:#f2555a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px;width:340px;display:flex;flex-direction:column;gap:14px}
+img{width:220px;align-self:center;margin-bottom:6px}
+.row{display:flex;gap:8px}
+input{flex:1;background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit;font-size:17px}
+input:focus{outline:2px solid var(--acc)}
+button{background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+button.primary{background:var(--acc);color:#111;border:none;font-weight:700;font-size:17px;padding:12px}
+.err{color:var(--bad);font-size:14px;display:none}
+
+</style></head><body>
+<form method="post" action="/login">
+  <img src="/logo.png" alt="Improlex">
+  <div class="row"><input type="password" name="password" id="pw" placeholder="Mot de passe" autofocus autocomplete="current-password"></div>
+  <div class="err" id="err">Mot de passe incorrect</div>
+  <input type="hidden" name="next" id="next">
+  <button class="primary" type="submit">Entrer</button>
+</form>
+<script src="/common.js"></script>
+<script>
+pwToggle(document.getElementById('pw'));
+const q = new URLSearchParams(location.search);
+document.getElementById('next').value = q.get('next') || '/admin';
+if (q.get('err')) document.getElementById('err').style.display = 'block';
+</script></body></html>

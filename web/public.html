@@ -1,19 +1,29 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageWatch · Public</title>
+<title>Improlex · Public</title><link rel="icon" href="/crown.png">
 <style>
-:root{--bg:#000;--card:#0d0d0f;--line:#232327;--fg:#fff;--mut:#8a8f98;--acc:#ffd23f}
+:root{--bg:#000;--card:#0d0d0f;--line:#232327;--fg:#fff;--mut:#8a8f98;--acc:#ffd23f;--m:0}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;cursor:none}
-/* 8 cases strictement identiques : 4 x 2 qui remplissent l'écran, quel que soit le contenu */
-#grid{display:grid;height:100vh;padding:2.5vh 2vw;gap:2vh 1.5vw;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));transition:filter .6s,transform .6s,opacity .6s}
-#grid.dim{filter:blur(6px) brightness(.2);transform:scale(.96)}
-.c{background:var(--card);border:3px solid var(--line);border-radius:2vh;padding:2vh 1.2vw;display:flex;flex-direction:column;gap:1.5vh;min-height:0;min-width:0;overflow:hidden;transition:border-color .5s,background .5s,box-shadow .5s}
+/* Zone utile : l'écran moins les marges réglées dans la Régie (TV ou projecteur qui coupe les bords) */
+#wrap{position:fixed;inset:calc(var(--m)*1vh) calc(var(--m)*1vw);display:flex;flex-direction:column}
+#title{flex:none;transition:filter .6s;text-align:center;font-weight:800;font-size:6vh;letter-spacing:.02em;padding:2vh 2vw 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4f4f4}
+#title:empty{display:none}
+/* Cases strictement identiques ; colonnes et lignes calculées selon le nombre de participants (voir layout()) */
+#grid{flex:1;min-height:0;display:grid;justify-content:center;align-content:center;padding:2.5vh 2vw;gap:2vh 1.5vw;transition:filter .6s,transform .6s,opacity .6s}
+#grid.dim,#title.dim{filter:blur(6px) brightness(.2)}#grid.dim{transform:scale(.96)}
+.c{position:relative;background:var(--card);border:3px solid var(--line);border-radius:2vh;padding:2vh 1.2vw;display:flex;flex-direction:column;gap:1.5vh;min-height:0;min-width:0;overflow:hidden;transition:border-color .5s,background .5s,box-shadow .5s}
+.c.out{display:none}
 .c .hd{display:flex;align-items:center;gap:1vw;min-width:0;flex:none}
 .ph{border-radius:50%;flex:none;background:#2e2f35 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:#cfd3d9}
-.c .ph{width:9vh;height:9vh;font-size:3.6vh}
-.c .n{font-size:4.2vh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6d9de}
+.c .ph{width:calc(var(--k,1)*9vh);height:calc(var(--k,1)*9vh);font-size:calc(var(--k,1)*3.6vh)}
+.c .n{font-size:calc(var(--k,1)*4.2vh);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6d9de}
 .c .m{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .c{--mc:var(--acc)}
+/* Musicien : liseré plus clair et petite note de musique */
+.c.mus{border-color:#45464f}
+.c .note{display:none;position:absolute;top:1.4vh;right:1.2vw;font-size:calc(var(--k,1)*4.4vh);line-height:1;color:#9a9ca6;transition:color .5s}
+.c.mus .note{display:block}
+.c.fresh .note{color:var(--mc)}
 /* 3 états bien distincts : frais (couleur pleine) > teinté (contour) > ancien (atténué) */
 .c .n,.c .ph{transition:opacity .5s,color .5s,box-shadow .5s}
 .c:not(.fresh):not(.tinted) .n{opacity:.6}
@@ -21,15 +31,16 @@
 .c.fresh{border-width:5px;border-color:var(--mc);background:color-mix(in srgb,var(--mc) 24%,#000);box-shadow:0 0 6vh color-mix(in srgb,var(--mc) 40%,transparent)}
 .c.fresh .n{color:var(--mc)}
 .c.fresh .ph{box-shadow:0 0 0 .6vh var(--mc)}
-/* montre hors ligne : case masquée (les autres gardent leur place) */
-.c.gone{visibility:hidden}
 .c.land{animation:pulse .45s cubic-bezier(.3,1.2,.5,1)}
 @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+/* Musicien : battement doux dans sa case pendant 10 s (la moitié du liseré épais) */
+.c.mus.beating{animation:beat .55s ease-out infinite}
+@keyframes beat{0%,40%,100%{transform:scale(1)}14%{transform:scale(1.02)}}
 
-/* ===== Scène de révélation ===== */
-#stage{--mc:var(--acc);position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;visibility:hidden}
+/* ===== Scène de révélation (même zone utile que la grille) ===== */
+#stage{--mc:var(--acc);position:fixed;inset:calc(var(--m)*1vh) calc(var(--m)*1vw);pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;visibility:hidden}
 #stage.on{visibility:visible}
-#who{display:flex;gap:calc(var(--wph)*.25);justify-content:center;flex-wrap:nowrap;max-width:96vw}
+#who{display:flex;gap:calc(var(--wph)*.25);justify-content:center;flex-wrap:nowrap;max-width:96%}
 #who .p{display:flex;flex-direction:column;align-items:center;gap:1.2vh;opacity:0;transform:translateY(-4vh) scale(.5)}
 #who .p.in{animation:popin .5s cubic-bezier(.3,1.2,.5,1) forwards}
 @keyframes popin{to{opacity:1;transform:none}}
@@ -40,33 +51,39 @@
 @keyframes bigin{to{opacity:1;transform:none}}
 .fly{position:fixed;z-index:10;transform-origin:0 0;background:#000;border:.6vh solid var(--mc);border-radius:2vh;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;will-change:transform,opacity}
 #off{position:fixed;bottom:1vh;right:1vw;color:#f2555a;font-size:14px;display:none}
-@media (prefers-reduced-motion:reduce){.c.land,#who .p.in,#big.in{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.c.land,.c.mus.beating,#who .p.in,#big.in{animation:none}}
 </style></head><body>
-<div id="grid"></div>
-<div id="stage"><div id="who"></div><div id="big"><div class="tgrid" id="bigGrid"></div></div></div>
+<div id="wrap"><div id="title"></div><div id="grid"></div></div>
+<div id="stage"><div id="who"></div><div id="bigWrap"><div id="big"><div class="tgrid" id="bigGrid"></div></div></div></div>
 <div id="off">connexion au serveur…</div>
 <script src="/common.js"></script>
 <script>
-// Une case fixe par participant. À chaque envoi (si l'animation est active) :
+// Une case fixe par participant (les montres hors ligne restent affichées : c'est un spectacle).
+// À chaque envoi (si l'animation est active) :
 //   1. le message apparaît en GRAND au centre avec les photos des destinataires
 //   2. il rétrécit et vole vers la case de chaque destinataire
 //   3. la case s'allume et tremble à l'atterrissage, puis affiche le message.
+//      Musicien : battement doux pendant toute la révélation au centre, puis 10 s dans sa case.
 // Le serveur planifie la file (delay/dur) : la page suit ce planning, les envois rapprochés sont accélérés.
 const FRESH_MS = 20000;  // la case est allumée à la couleur du message pendant 20 s…
 const TINT_MS = 60000;   // …puis garde un fin contour de cette couleur jusqu'à 1 min, puis retour au gris
+const BEAT_MS = 550;     // un battement du musicien
+const BEAT_CELL_MS = 10000;  // durée du battement dans la case du musicien
 // Palette qui tourne : une couleur par message, vives sur fond noir et de clartés variées (lisibles par les daltoniens)
 const PALETTE = ['#ffd23f', '#3ad6ff', '#ff5fa2', '#7ee35a', '#b48cff', '#ff8a3d', '#f4f4f4', '#ff4d4d'];
 let paletteIdx = 0;
 const nextColor = () => PALETTE[paletteIdx++ % PALETTE.length];
-let watches = [], fresh = {}, built = '';
+let watches = [], settings = {}, fresh = {}, built = '', order = [];
 const shown = {};     // id -> texte affiché dans la case (peut être en retard sur le serveur pendant l'animation)
 const holding = {};   // id -> nombre d'animations en attente/en cours vers cette case
 const $ = id => document.getElementById(id);
 const byId = id => watches.find(w => w.id === id);
-const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('');
+// Initiales : « Alain Nicolas » → AN ; « Participant 12 » → P12 (un numéro est gardé en entier)
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
+const isMus = id => !!(byId(id) || {}).musician;
 
 connectWS('public', m => {
-  if (m.type === 'state') { watches = m.watches; render() }
+  if (m.type === 'state') { watches = m.watches; settings = m.settings || {}; render() }
   if (m.type === 'send') enqueue(m.batch);
 }, on => $('off').style.display = on ? 'none' : 'block');
 
@@ -75,20 +92,27 @@ function render() {
   const g = $('grid');
   const sig = watches.map(w => w.id).join(',');
   if (sig !== built) {
-    g.innerHTML = watches.map(w => `<div class="c" data-id="${w.id}"><div class="hd"><div class="ph"></div><div class="n"></div></div><div class="m"><div class="tgrid"></div></div></div>`).join('');
+    g.innerHTML = watches.map(w => `<div class="c" data-id="${w.id}"><span class="note">♪</span><div class="hd"><div class="ph"></div><div class="n"></div></div><div class="m"><div class="tgrid"></div></div></div>`).join('');
     built = sig;
   }
+  document.documentElement.style.setProperty('--m', settings.margin || 0);
+  $('title').textContent = settings.title || '';
+  // Montres affichées : 1..count ; joueurs par numéro, puis le musicien tout à droite
+  const count = settings.count || 8, list = watches.filter(w => w.id <= count);
+  order = [...list.filter(w => !w.musician), ...list.filter(w => w.musician)].map(w => w.id);
   for (const w of watches) {
     const c = cell(w.id), ph = c.querySelector('.ph');
     c.querySelector('.n').textContent = w.name;
     setPhoto(ph, w);
+    c.classList.toggle('mus', !!w.musician);
+    c.classList.toggle('out', !order.includes(w.id));
     // pendant qu'une animation vole vers cette case, on garde l'ancien texte
     if (!holding[w.id]) setCellText(w.id, w.last ? w.last.text : '');
     if (!w.last && !holding[w.id]) { delete fresh[w.id]; c.classList.remove('tinted') }  // écran effacé : plus de couleur
     c.classList.toggle('fresh', Date.now() - (fresh[w.id] || 0) < FRESH_MS);
-    c.classList.toggle('gone', !w.online);
+    c.classList.toggle('beating', !!w.musician && Date.now() - (fresh[w.id] || 0) < BEAT_CELL_MS);
   }
-  sizeGrids();
+  layout();
 }
 const cell = id => $('grid').querySelector(`[data-id="${id}"]`);
 function setPhoto(ph, w) { ph.style.backgroundImage = w.photo ? `url('${w.photo}')` : ''; ph.textContent = w.photo ? '' : initials(w.name) }
@@ -96,9 +120,31 @@ function setCellText(id, txt) {
   if (shown[id] === txt) return;
   shown[id] = txt; renderGrid(cell(id).querySelector('.tgrid'), txt);
 }
+// Disposition commune avec la Régie (showLayout dans common.js) : demi-ligne à droite si nombre impair, musiciens à droite
+function layout() {
+  const g = $('grid'), cs = getComputedStyle(g);
+  const W = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const L = showLayout(order.slice().sort((a, b) => a - b), isMus);
+  const colGap = parseFloat(cs.columnGap) || 0, rowGap = parseFloat(cs.rowGap) || 0;
+  // Cases aux proportions élégantes : ni plus de 1,45 fois plus hautes que larges, ni nettement plus larges que hautes
+  let cw = (W - colGap * (L.cols - 1)) / L.cols, ch = (H - rowGap * (L.rows - 1)) / L.rows;
+  if (ch > cw * 1.45) ch = cw * 1.45;
+  if (cw > ch / 0.85) cw = ch / 0.85;
+  g.style.gridTemplateColumns = `repeat(${L.cols},${cw}px)`;
+  g.style.gridTemplateRows = `repeat(${L.rows},${ch}px)`;
+  g.style.setProperty('--k', L.rows <= 2 ? 1 : L.rows === 3 ? .75 : .6);
+  const rowH = ch;
+  for (const [id, p] of Object.entries(L.pos)) {
+    const s = cell(+id).style;
+    s.gridColumn = p.col; s.gridRow = p.span > 1 ? `${p.row} / span ${p.span}` : p.row;
+    s.alignSelf = p.span > 1 ? 'center' : ''; s.height = p.span > 1 ? rowH + 'px' : '';  // demi-ligne : hauteur d'une ligne, centrée
+  }
+  sizeGrids();
+}
 // Taille des caractères commune à toutes les cases (proportions de l'écran de la montre : 19 x 27)
 function cellMetrics() {
-  const m = document.querySelector('.c .m'); if (!m) return null;
+  const m = document.querySelector('.c:not(.out) .m'); if (!m) return null;
   const cw = Math.floor(Math.min(m.clientWidth / 12, (m.clientHeight / 8) * 19 / 27));
   return { cw, ch: Math.floor(cw * 27 / 19), fs: Math.floor(cw * 1.55) };
 }
@@ -106,12 +152,13 @@ function applyMetrics(el, k) {
   el.style.setProperty('--cw', k.cw + 'px'); el.style.setProperty('--ch', k.ch + 'px'); el.style.setProperty('--fs', k.fs + 'px');
 }
 function sizeGrids() { const k = cellMetrics(); if (k) applyMetrics($('grid'), k) }
-setInterval(() => document.querySelectorAll('.c.fresh, .c.tinted').forEach(c => {
+setInterval(() => document.querySelectorAll('.c.fresh, .c.tinted, .c.beating').forEach(c => {
   const age = Date.now() - (fresh[c.dataset.id] || 0);
   if (age >= FRESH_MS) c.classList.remove('fresh');
+  if (age >= BEAT_CELL_MS) c.classList.remove('beating');
   if (age >= TINT_MS) c.classList.remove('tinted');
 }), 500);
-addEventListener('resize', sizeGrids);
+addEventListener('resize', layout);
 addEventListener('dblclick', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 
 // ---------- File d'animation (planning donné par le serveur) ----------
@@ -128,11 +175,18 @@ function enqueue(b) {
   chain = chain.then(() => play(b, startAt)).catch(() => {});
 }
 function land(id, text, color, shake = true) {
-  setCellText(id, text);
   const c = cell(id); if (!c) return;
+  setCellText(id, text);
   c.style.setProperty('--mc', color); c.classList.add('tinted');
   fresh[id] = Date.now(); c.classList.add('fresh');
-  if (shake) { c.classList.remove('land'); void c.offsetWidth; c.classList.add('land') }
+  if (isMus(id)) c.classList.add('beating');
+  if (shake && !isMus(id)) { c.classList.remove('land'); void c.offsetWidth; c.classList.add('land') }  // le musicien bat (CSS .mus.beating)
+}
+// Battements légers (musicien) sur un élément sans animation CSS propre, pendant « duration » ms
+function beats(el, delay, duration) {
+  if (!el) return;
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)', offset: .14 }, { transform: 'scale(1)', offset: .4 }, { transform: 'scale(1)' }],
+    { duration: BEAT_MS, iterations: Math.max(3, Math.floor(duration / BEAT_MS)), delay, easing: 'ease-out' });
 }
 
 // Position finale d'un élément, sans tenir compte des transformations en cours
@@ -147,39 +201,45 @@ async function play(b, startAt) {
   const T = b.dur, t0 = Date.now();
   // Révélation : durée donnée par le serveur selon le nombre de mots ; puis vol (1,2 s) et atterrissage
   const tFly = b.show || T * 0.70, tFlyDur = 1200;
-  const ids = b.to.filter(id => cell(id) && !cell(id).classList.contains('gone'));
-  b.to.filter(id => !ids.includes(id)).forEach(id => { holding[id] = Math.max(0, (holding[id] || 1) - 1) });  // hors ligne : pas de vol
+  const ids = order.filter(id => b.to.includes(id));  // ordre de la page : le musicien en dernier
+  b.to.filter(id => !ids.includes(id)).forEach(id => { holding[id] = Math.max(0, (holding[id] || 1) - 1) });  // non affichée : pas de vol
+  if (!ids.length) return;
   const stage = $('stage'), who = $('who'), big = $('big');
+  const SW = stage.clientWidth, SH = stage.clientHeight;
   stage.style.setProperty('--mc', b.color);
 
   // --- 1. Arrivée + révélation (en même temps) ---
   const n = ids.length;
-  // taille des photos (vh) selon le nombre de destinataires, bornée par la largeur de l'écran
+  // taille des photos (vh) selon le nombre de destinataires, bornée par la largeur de la zone
   const wphMax = n === 1 ? 20 : n <= 3 ? 16 : n <= 5 ? 12 : 9.5;
-  const wphFit = (innerWidth * 0.94 / n) / 2.25 / innerHeight * 100; // chaque photo + nom occupe ~2,25 x sa taille
+  const wphFit = (SW * 0.94 / n) / 2.25 / innerHeight * 100; // chaque photo + nom occupe ~2,25 x sa taille
   const wph = Math.min(wphMax, wphFit);
   who.style.setProperty('--wph', wph + 'vh');
   who.innerHTML = ids.map(id => { const w = byId(id) || { name: '?' }; return `<div class="p" data-id="${id}"><div class="ph"></div><div class="pn">${esc(w.name)}</div></div>` }).join('');
   who.querySelectorAll('.p').forEach(p => setPhoto(p.querySelector('.ph'), byId(+p.dataset.id) || { name: '?' }));
   // grand écran : la plus grande taille qui tient sous les photos
-  const availH = innerHeight * 0.92 - (wph * 1.45 / 100) * innerHeight - innerHeight * 0.04;
-  const side = Math.min(availH, innerWidth * 0.7);
+  const availH = SH * 0.92 - (wph * 1.45 / 100) * innerHeight - SH * 0.04;
+  const side = Math.min(availH, SW * 0.7);
   const cw = Math.floor((side * 0.9) / 12);
   const kBig = { cw, ch: Math.floor(cw * 27 / 19), fs: Math.floor(cw * 1.55) };
   big.style.width = big.style.height = Math.round(side) + 'px';
   applyMetrics($('bigGrid'), kBig);
   renderGrid($('bigGrid'), b.text);
-  $('grid').classList.add('dim');
+  $('grid').classList.add('dim'); $('title').classList.add('dim');
   stage.classList.add('on');
   big.classList.remove('in'); big.style.opacity = ''; big.style.transform = ''; void big.offsetWidth; big.classList.add('in');
   const step = Math.min(220, (T * 0.15) / Math.max(1, n));
   who.querySelectorAll('.p').forEach((p, i) => setTimeout(() => p.classList.add('in'), 150 + i * step));
+  // Musicien : battement léger pendant toute la révélation (le grand écran si seuls des musiciens reçoivent, sinon leurs photos)
+  const musIds = ids.filter(isMus), beatEnd = tFly - 100;
+  if (musIds.length && musIds.length === n) beats($('bigWrap'), 650, beatEnd - 650);
+  else musIds.forEach(id => { const d = 650 + 150 + ids.indexOf(id) * step; beats(who.querySelector(`.p[data-id="${id}"] .ph`), d, beatEnd - d) });
 
   // --- 2. Vol : une copie du grand écran part vers chaque case ---
   await wait(t0 + tFly - Date.now());
-  const from = big.getBoundingClientRect(), fromGrid = $('bigGrid').getBoundingClientRect();
+  const from = big.getBoundingClientRect();
   stage.classList.remove('on');
-  setTimeout(() => $('grid').classList.remove('dim'), 150);  // la grille revient juste après le départ des copies
+  setTimeout(() => { $('grid').classList.remove('dim'); $('title').classList.remove('dim') }, 150);  // la grille revient juste après le départ des copies
   const kCell = cellMetrics();
   const flights = ids.map((id, i) => {
     // cible = la grille de texte de la case : les lettres se posent exactement sur celles de la case

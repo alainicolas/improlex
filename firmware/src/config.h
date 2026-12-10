@@ -1,7 +1,7 @@
 #pragma once
 // ======= Réseau du kit =======
 // Aucun mot de passe Wi-Fi dans le firmware (il est public) : les réseaux sont écrits dans la montre
-// par l'installation USB de StageWatch (page /install), puis modifiables depuis l'admin (⚙ Réglages montres).
+// par l'installation USB d'Improlex (page /install), puis modifiables depuis la Régie (⚙ Réglages).
 
 // Le serveur est trouvé automatiquement (annonce UDP du laptop).
 // Si la découverte échoue, on essaie cette adresse (laisser "" pour désactiver).
@@ -21,7 +21,8 @@
 #define BUZZ_ON_MS       400
 #define BUZZ_OFF_MS      180
 #define BUZZ_POWER       50      // intensité en % (100 = max ; plus bas = moins de bruit de résonance du boîtier)
-#define FW_VERSION       "0.2.7"
+#define FW_VERSION       "0.2.8"
+#define MAX_WATCHES      14      // numéros 1..14 (identique à maxWatches dans main.go)
 
 // ======= Broches T-Watch S3 (source : LilyGO src/utilities.h) =======
 #define PIN_I2C_SDA   10
