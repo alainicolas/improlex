@@ -1,11 +1,11 @@
-// StageWatch — firmware LilyGO T-Watch S3
+// Improlex — firmware LilyGO T-Watch S3
 // Reçoit des messages du serveur (WebSocket), vibre, affiche le texte en très gros, confirme la réception.
 //
 // Écran : s'éteint après 2 min sans message ni appui ; se rallume à l'arrivée d'un message ou avec la couronne.
 // Couronne (bouton latéral) :
 //   - appui court  : écran éteint → le rallume ; sinon écran d'info (ID, Wi-Fi, serveur, batterie) 5 s
 //   - appui long   : (1,5 s environ, géré par l'AXP2101) entre dans le menu ID ; chaque appui court
-//                    fait défiler 1..8, un nouvel appui long valide et enregistre.
+//                    fait défiler 1..MAX_WATCHES, un nouvel appui long valide et enregistre.
 //   - appui 6 s     : extinction (matériel, valeur LilyGO)
 #include <Arduino.h>
 #include <vector>
@@ -338,7 +338,7 @@ void loadWifi() {
     wifiPass[i] = prefs.getString(("p" + String(i)).c_str(), "");
   }
 }
-// Réseaux écrits par l'installation USB de StageWatch : bloc "SWCF" au début de la partition ffat (inutilisée).
+// Réseaux écrits par l'installation USB d'Improlex : bloc "SWCF" au début de la partition ffat (inutilisée).
 // Appliqué une seule fois au démarrage (enregistré dans les préférences), puis effacé.
 // Format, identique à wifiBlock() dans install.go :
 //   "SWCF" | version 1 | nombre | 3 x (nom 33 octets + mot de passe 65 octets, terminés par 0) | CRC32 (IEEE)
@@ -524,7 +524,7 @@ void handleButton() {
   setBrightness(BRIGHT_FULL); msgAt = millis();
   if (menuMode) {
     menuAt = millis();
-    if (shortP) { menuId = menuId % 8 + 1; buzzShort(); }
+    if (shortP) { menuId = menuId % MAX_WATCHES + 1; buzzShort(); }
     if (longP) {
       menuMode = false;
       if (menuId != watchId) {
@@ -567,7 +567,7 @@ void setup() {
   (void)*(volatile const char*)SWFW_TAG;
   prefs.begin("stagewatch", false);
   batCalOk = calibrateBatteryOnce(pmu, prefs);
-  watchId = constrain(prefs.getInt("id", 1), 1, 8);
+  watchId = constrain(prefs.getInt("id", 1), 1, MAX_WATCHES);
   lumPct = constrain(prefs.getInt("lum", 100), 10, 100);
   applyInstallConfig();
   loadWifi();

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Met à jour le firmware de base installé par USB depuis StageWatch (page /install) :
+# Met à jour le firmware de base installé par USB depuis Improlex (page /install) :
 # compile le firmware et copie les 4 fichiers à flasher dans firmware/install/.
 # Ils sont embarqués dans l'app au prochain ./build.sh. Pas besoin de le refaire à chaque version :
 # une fois installées, les montres se mettent à jour sans câble (⚙ Réglages montres).

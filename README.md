@@ -1,31 +1,39 @@
-# StageWatch
+# Improlex
 
-Envoyer des messages courts à des participants sur scène (montres LilyGO T-Watch S3) et les afficher au public.
+Régie d'un spectacle d'impro : envoyer des messages courts aux improvisateurs (montres LilyGO T-Watch S3) et les afficher au public.
 
 ## Télécharger (sans rien installer)
-👉 **[Dernière version : Mac et Windows](https://github.com/alainicolas/stage-watch/releases/latest)**. Le mode d'emploi pas à pas est sur la page de téléchargement.
+👉 **[Dernière version : Mac et Windows](https://github.com/alainicolas/improlex/releases/latest)**. Le mode d'emploi pas à pas est sur la page de téléchargement.
 
 ## Lancer
-Double-clic sur `StageWatch-mac-arm64` (Mac M1/M2/M3…), `StageWatch-mac-intel` ou `StageWatch.exe` (Windows).
-Le navigateur s'ouvre sur l'interface du dirigeant.
+Double-clic sur `Improlex-mac-arm64` (Mac M1/M2/M3…), `Improlex-mac-intel` ou `Improlex.exe` (Windows).
+Le navigateur s'ouvre sur la Régie. Mot de passe par défaut : **improlex** (à changer dans Réglages › Accès).
 
 Le port est **47800** (ou le suivant libre, jusqu’à 47809, s’il est déjà pris : l’adresse exacte s’affiche au lancement). Forcer un port : `-port 9000`.
 
 | Page | Rôle |
 |---|---|
-| `http://localhost:47800/admin` | Dirigeant : choisir les destinataires, envoyer, voir l'état des montres |
-| `http://localhost:47800/public` | Écran de la salle (double-clic = plein écran) |
+| `http://localhost:47800/admin` | Régie : choisir les destinataires, envoyer, voir l'état des montres ; setups, mode Show, réglages |
+| `http://localhost:47800/public` | Écran de la salle (double-clic = plein écran). Seule page sans mot de passe |
 | `http://localhost:47800/sim` | Simulateur de montres, pour tester sans matériel |
 | `http://localhost:47800/install` | Installation USB des montres neuves : firmware + Wi-Fi, automatiquement à chaque branchement |
 
 Premier lancement : macOS → clic droit › Ouvrir (app non signée). Windows → « Informations complémentaires › Exécuter quand même ». Autoriser l'accès réseau quand le pare-feu le demande.
 
-Jusqu’à 8 montres (IDs 1 à 8). Les noms et photos (bouton ✎ dans l’admin) sont enregistrés dans `stagewatch-config.json` et `photos/` et l'historique dans `logs/`, à côté de l'exécutable.
+Jusqu’à 14 montres (IDs 1 à 14) ; la Régie choisit combien sont affichées. Disposition commune à la Régie et à la page public (`showLayout`
+dans `web/common.js`) : nombre impair → la dernière case en demi-ligne à droite ; les montres marquées **musicien** (✎, une ou plusieurs)
+sont toujours le plus à droite, avec une note de musique et un battement léger tant que leur message est affiché.
+Les noms, photos et le musicien sont enregistrés dans `improlex-config.json` et `photos/`, les **setups** (spectacles préparés, photos incluses) dans `setups/`,
+l'historique dans `logs/`, à côté de l'exécutable (Mac : `Documents/Improlex`).
+
+Mot de passe : demandé pour toutes les pages sauf `/public` (cookie de session), jamais pour les montres ; il est enregistré
+dans `improlex-config.json` et reste valable après une relance. Oublié : lancer une fois avec `-reset-password` (remet « improlex »). Mode **Show** (Régie) : masque et verrouille
+tout ce qui ne sert pas pendant le spectacle (réglages, ✎, setups, liens) ; l'historique se replie à part.
 
 ## Protocole (JSON sur WebSocket `/ws?role=watch|admin|public`)
 - montre → serveur : `{type:"hello",id,battery}` · `{type:"hb",battery}` · `{type:"ack",msgId}`
 - serveur → montre : `{type:"msg",msgId,text}` (96 caractères max, affichés sur une grille fixe de 12 × 8) · `{type:"clear"}`
-- admin → serveur : `{type:"send",targets:[1,3]|"all",text}` · `{type:"clear",targets}` · `{type:"rename",id,name}` ; photo : `POST|DELETE /api/photo?id=N`
+- admin → serveur : `{type:"send",targets:[1,3]|"all",text}` · `{type:"clear",targets}` · `{type:"rename",id,name,musician}` · `{type:"display",count,title,margin,shortcuts}` ; photo : `POST|DELETE /api/photo?id=N` ; setups : `/api/setups`
 - serveur → admin/public : `state`, `message`, `ack`, `cleared`
 
 Un message non confirmé est renvoyé automatiquement quand la montre se reconnecte.
@@ -33,12 +41,12 @@ Un message non confirmé est renvoyé automatiquement quand la montre se reconne
 ## Animation de la page public (options dans l'admin, sous le message)
 - **Animation public** (activée par défaut) : à chaque envoi, le message apparaît en grand au centre avec les photos des destinataires (durée selon la longueur : 2,5 s + 0,45 s par mot, de 3,5 à 12 s), puis vole vers leurs cases et s’y pose. Chaque message a sa couleur (palette de 8 qui tourne). La case est allumée à cette couleur pendant 20 s, puis en garde un contour atténué jusqu’à 1 min, puis repasse au gris (ou dès « Effacer l’écran »). Les envois rapprochés passent en file, et la révélation est raccourcie quand il y a du retard.
 - **Révélation public** (désactivée par défaut) : la montre reçoit le message seulement quand il atterrit sur l'écran public. Dans l'admin, la case affiche « ⏳ révélation » en attendant. « Effacer l'écran » annule une révélation en cours.
-- Le serveur planifie la file et envoie à la page public `{type:"send",batch:{id,to,text,delay,dur,reveal}}`. Réglages côté admin : `{type:"settings",animate,reveal}` (enregistrés dans `stagewatch-config.json`).
+- Le serveur planifie la file et envoie à la page public `{type:"send",batch:{id,to,text,delay,dur,reveal}}`. Réglages côté admin : `{type:"settings",animate,reveal}` (enregistrés dans `improlex-config.json`).
 
 ## Firmware des montres
-Montres neuves : page **Installation USB** de StageWatch (Mac et Windows). Le firmware ne contient aucun mot de passe : les Wi-Fi saisis
+Montres neuves : page **Installation USB** d'Improlex (Mac et Windows). Le firmware ne contient aucun mot de passe : les Wi-Fi saisis
 dans la page sont écrits dans la montre pendant l'installation. Détails : `firmware/README.md`.
 
 ## Développer
 `go run .` · build : `./build.sh` (Go ≥ 1.22).
-Nouvelle release : `./release/make-release.sh 0.2.0` (mode d'emploi publié : `release/NOTES.md`).
+Nouvelle release : `./release/make-release.sh 0.3.0` (mode d'emploi publié : `release/NOTES.md`).

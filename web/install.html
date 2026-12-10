@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageWatch · Installation USB</title>
+<title>Improlex · Installation USB</title><link rel="icon" href="/crown.png">
 <style>
 :root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -31,7 +31,7 @@ button:hover{background:#343c48}button.primary{background:var(--acc);color:#111;
 .bar{height:8px;background:#0b0d10;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:13px}ol li{margin:3px 0}
 </style></head><body>
-<header><span class="dot" id="conn"></span><h1>StageWatch · Installation USB</h1><span class="sp"></span><a href="/admin">← Dirigeant</a></header>
+<header><span class="dot" id="conn"></span><img src="/crown.png" alt="" style="height:26px"><h1>Improlex · Installation USB</h1><span class="sp"></span><a href="/admin">← Régie</a></header>
 <main>
 <section class="card">
   <h2>1. Wi-Fi des montres</h2>
@@ -47,7 +47,7 @@ ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:13px}ol li{margin
   <div id="jobs"></div>
   <ol>
     <li>Une montre neuve démarre avec le numéro 1. Donne-lui son numéro avec la couronne : appui long, appuis courts jusqu'au bon numéro, puis appui long.</li>
-    <li>Les mises à jour suivantes se font sans câble : <b>⚙ Réglages montres</b> dans la page Dirigeant.</li>
+    <li>Les mises à jour suivantes se font sans câble : <b>Réglages</b> dans la Régie.</li>
   </ol>
   <div class="hint" style="margin-top:10px">Firmware installé : <b id="fw">…</b></div>
 </section>
@@ -59,7 +59,7 @@ let st = { wifi: [], jobs: [] }, formLoaded = false, saving = false;
 const ws = connectWS('install', m => {
   if (m.type === 'install') { st = m; if (!formLoaded || saving) fillForm(); render() }
   if (m.type === 'install-error') { saving = false; say(m.error, 'bad') }
-}, on => $('conn').classList.toggle('on', on));
+}, on => { $('conn').classList.toggle('on', on); if (!on) loginGuard('/install') });
 
 function fillForm() {
   formLoaded = true;
@@ -67,8 +67,9 @@ function fillForm() {
   $('nets').innerHTML = [0, 1, 2].map(i => {
     const n = st.wifi[i] || {};
     return `<span>${i + 1}</span><input id="s${i}" maxlength="32" placeholder="Nom du réseau" value="${esc(n.ssid || '')}" autocomplete="off">
-      <input id="p${i}" type="password" maxlength="63" placeholder="${n.hasPass ? '•••••••• enregistré (vide = inchangé)' : 'Mot de passe'}" autocomplete="new-password">`;
+      <span style="display:flex"><input id="p${i}" type="password" maxlength="63" placeholder="${n.hasPass ? '•••••••• enregistré (vide = inchangé)' : 'Mot de passe'}" autocomplete="new-password"></span>`;
   }).join('');
+  [0, 1, 2].forEach(i => pwToggle($('p' + i)));
 }
 function say(t, cls) { $('saved').textContent = t; $('saved').className = 'msg hint ' + (cls || '') }
 $('save').onclick = () => {
@@ -80,7 +81,7 @@ $('save').onclick = () => {
     nets.push({ ssid, pass, keep: !pass });
   }
   saving = true;
-  if (!ws.send({ type: 'install-wifi', nets })) { saving = false; say('Pas connecté à StageWatch', 'bad') }
+  if (!ws.send({ type: 'install-wifi', nets })) { saving = false; say('Pas connecté à Improlex', 'bad') }
 };
 
 const phase = { connect: 'Connexion…', flash: 'Installation', done: '✓ Prête', error: '✗ Échec' };
@@ -90,7 +91,7 @@ function render() {
   const busy = st.jobs.some(j => j.phase === 'connect' || j.phase === 'flash');
   $('wait').className = 'wait ' + (ready ? 'on' : 'off');
   $('wait').innerHTML = !ready
-    ? '<span class="t">Enregistre d\'abord au moins un Wi-Fi (étape 1)</span>Sans Wi-Fi, la montre ne pourrait pas rejoindre StageWatch.'
+    ? '<span class="t">Enregistre d\'abord au moins un Wi-Fi (étape 1)</span>Sans Wi-Fi, la montre ne pourrait pas rejoindre Improlex.'
     : `<span class="t">${busy ? 'Tu peux brancher une autre montre en même temps' : 'En attente d\'une montre…'}</span>
        Branche-la avec un câble USB-C de <b>données</b>, allume-la (couronne 2 s) et touche l'écran pour la réveiller.`;
   $('jobs').innerHTML = st.jobs.map(j => `

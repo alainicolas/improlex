@@ -2,6 +2,7 @@
 // Parle au chargeur en ROM de la puce, comme esptool.py (référence : esptool 4.5, loader.py, reset.py,
 // targets/esp32s3.py) : trames SLIP, passage en mode téléchargement par DTR/RTS (périphérique USB-JTAG-Serial
 // de l'ESP32-S3), écriture compressée (zlib) puis vérification MD5 de chaque zone.
+// Registres et délais de l'ESP32-S3 vérifiés sur esptool 5.7 (esptool 4.5 avait une mauvaise adresse de chien de garde).
 package main
 
 import (
@@ -34,8 +35,13 @@ const (
 	uartDevBufNo   = 0x3FCEF14C // port utilisé par la ROM (4 = USB-JTAG-Serial)
 	usbJtagSerial  = 4          //
 	rtcWdtProtect  = 0x600080B0 // chien de garde RTC (à désarmer en USB-JTAG-Serial)
-	rtcWdtConfig0  = 0x60008090 //
+	rtcWdtConfig0  = 0x60008098 //
 	rtcWdtKey      = 0x50D83AA1 //
+	rtcSwdConf     = 0x600080B4 // « super » chien de garde : alimenté automatiquement pendant l'écriture
+	rtcSwdProtect  = 0x600080B8 //
+	rtcSwdKey      = 0x8F1D312A //
+	rtcSwdAutoFeed = 1 << 31    //
+	rtcOption1     = 0x6000812C // bit 0 : téléchargement forcé (à effacer avant de redémarrer)
 	macEfuseReg    = 0x60007044 // adresse MAC (efuse)
 	watchFlashSize = 16 << 20   // T-Watch S3 : 16 Mo
 )
@@ -90,12 +96,14 @@ func (e *espPort) resetToBootloader() {
 	e.setRTS(false) // sortie du reset
 }
 
-// Redémarrage normal (le firmware installé démarre)
+// Redémarrage normal (le firmware installé démarre). En USB, la puce quitte le bus pendant le reset.
 func (e *espPort) hardReset() {
+	_ = e.writeRegMask(rtcOption1, 0, 1) // sinon la puce peut rester en mode téléchargement
 	e.setDTR(false)
 	e.setRTS(true)
-	time.Sleep(100 * time.Millisecond)
+	time.Sleep(200 * time.Millisecond)
 	e.setRTS(false)
+	time.Sleep(200 * time.Millisecond)
 }
 
 func (e *espPort) flushInput() { _ = e.p.ResetInputBuffer(); e.buf = nil }
@@ -270,8 +278,10 @@ func (e *espPort) readReg(addr uint32) (uint32, error) {
 	return v, nil
 }
 
-func (e *espPort) writeReg(addr, val uint32) error {
-	return e.check("écriture registre", espWriteReg, le32(addr, val, 0xFFFFFFFF, 0), 0, 3*time.Second)
+func (e *espPort) writeReg(addr, val uint32) error { return e.writeRegMask(addr, val, 0xFFFFFFFF) }
+
+func (e *espPort) writeRegMask(addr, val, mask uint32) error {
+	return e.check("écriture registre", espWriteReg, le32(addr, val, mask, 0), 0, 3*time.Second)
 }
 
 func (e *espPort) readMAC() string {
@@ -329,8 +339,15 @@ func flashWatch(port string, regions []flashRegion, skip func(mac string) bool, 
 		return mac, true, nil
 	}
 	if uart, err := e.readReg(uartDevBufNo); err == nil && uart&0xFF == usbJtagSerial {
-		// Liaison USB-JTAG-Serial : le chien de garde RTC n'est pas désarmé et redémarrerait la puce pendant l'écriture
-		for _, w := range [][2]uint32{{rtcWdtProtect, rtcWdtKey}, {rtcWdtConfig0, 0}, {rtcWdtProtect, 0}} {
+		// Liaison USB-JTAG-Serial : les chiens de garde ne sont pas désarmés et redémarreraient la puce pendant l'écriture
+		swd, err := e.readReg(rtcSwdConf)
+		if err != nil {
+			return mac, false, err
+		}
+		for _, w := range [][2]uint32{
+			{rtcWdtProtect, rtcWdtKey}, {rtcWdtConfig0, 0}, {rtcWdtProtect, 0}, // chien de garde RTC : arrêté
+			{rtcSwdProtect, rtcSwdKey}, {rtcSwdConf, swd | rtcSwdAutoFeed}, {rtcSwdProtect, 0}, // super chien de garde : auto-alimenté
+		} {
 			if err := e.writeReg(w[0], w[1]); err != nil {
 				return mac, false, err
 			}

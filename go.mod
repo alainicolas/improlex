@@ -1,4 +1,4 @@
-module stagewatch
+module improlex
 
 go 1.27.3
 

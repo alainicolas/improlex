@@ -1,8 +1,8 @@
 // Installation des montres par USB (page /install).
-// Tant que la page est ouverte, StageWatch surveille les ports USB : chaque montre branchée reçoit le firmware
+// Tant que la page est ouverte, Improlex surveille les ports USB : chaque montre branchée reçoit le firmware
 // de base (firmware/install/, embarqué dans l'app) et les réseaux Wi-Fi saisis dans la page.
-// Les mots de passe ne sont jamais dans le firmware : ils restent dans stagewatch-config.json, sur ce laptop.
-// Ensuite, les mises à jour se font sans câble (⚙ Réglages montres).
+// Les mots de passe ne sont jamais dans le firmware : ils restent dans improlex-config.json, sur ce laptop.
+// Ensuite, les mises à jour se font sans câble (Régie › Réglages).
 package main
 
 import (
