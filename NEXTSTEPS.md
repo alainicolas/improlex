@@ -15,11 +15,11 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
 ## 1. Routeur Wi-Fi
 - [ ] Le configurer avec un SSID et un mot de passe dédiés (ex. `StageWatch`), **en 2,4 GHz** (l'ESP32 ne fait pas le 5 GHz).
 - [ ] Pas besoin d'Internet, ni d'IP fixe : les montres trouvent le laptop toutes seules (annonce UDP sur le port 47808).
-- [ ] Copier `firmware/src/secrets.example.h` en `secrets.h` et y mettre le SSID et le mot de passe (non versionné).
+- [ ] Saisir le SSID et le mot de passe dans StageWatch, page **Installation USB** (ils restent sur le laptop, jamais dans le firmware).
 - Si l'isolation des clients (« AP isolation ») est active, la désactiver : sinon les montres ne voient pas le laptop.
 - **Sans routeur** : ça marche aussi sur n'importe quel Wi-Fi 2,4 GHz (chez soi, la salle, ou le partage de connexion d'un téléphone ; sur iPhone, activer « Optimiser la compatibilité »), tant que le laptop et les montres sont sur le **même réseau**.
   Ça peut bloquer sur : les Wi-Fi invités ou d'hôtel (isolation des clients), une page de connexion, un Wi-Fi d'entreprise (identifiant personnel), un réseau qui bloque l'annonce UDP (dans ce cas, mettre l'IP du laptop dans `SERVER_FALLBACK_HOST`), ou un réseau saturé.
-  ⚠️ Aujourd'hui, le Wi-Fi est inscrit dans le firmware : changer de réseau = reflasher les montres. Voir l'idée « plusieurs Wi-Fi » en section 5.
+  Jusqu'à 3 réseaux par montre : écrits à l'installation USB, puis modifiables sans câble (⚙ Réglages montres).
 
 ## 2. Première montre (une soirée)
 - [x] Brancher la montre, puis `cd firmware && ~/.pio-venv/bin/pio run -e twatch -t upload`.
@@ -43,7 +43,8 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
 - Batterie : la jauge est calibrée au 1er démarrage (profil officiel LilyGO 470 mAh). L'écran d'info affiche aussi la **tension**, plus fiable : environ 4,2 V pleine, 3,7 V à mi-charge, 3,3 V presque vide.
 
 ## 3. Toutes les montres
-- [ ] Flasher les autres et leur donner un numéro de 1 à 8 avec la couronne. Les 1–2 restantes servent de rechange.
+- [ ] Installer les autres : page **Installation USB** de StageWatch (Mac ou Windows), puis leur donner un numéro de 1 à 8 avec la couronne. Les 1–2 restantes servent de rechange.
+- [ ] Montres installées avant la 0.2.7 : les rebrancher une fois sur la page d'installation (leur Wi-Fi venait du firmware).
 - [ ] Coller une étiquette avec le numéro au dos de chaque montre.
 - [ ] Signaler rapidement au vendeur une montre défectueuse.
 
@@ -72,3 +73,5 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
 - Configuration de l'écran et des broches reprise du dépôt officiel `Xinyuan-LilyGO/TTGO_TWatch_Library`, branche `t-watch-s3`.
 - Noms et photos des participants : `stagewatch-config.json` et `photos/`, à côté de l'exécutable. Journaux des spectacles : `logs/`.
 - Pour recompiler le serveur : `./build.sh` (produit les versions Mac et Windows dans `dist/`).
+- Installation USB : `install.go` (page `/install`, surveillance des ports) et `flasher.go` (protocole du chargeur en ROM de l'ESP32-S3, porté d'esptool 4.5, sans outil externe).
+  Firmware de base embarqué : `firmware/install/` (`./firmware/make-install.sh` pour le remplacer). Les Wi-Fi sont écrits dans un petit bloc au début de la partition `ffat`, lu une fois par le firmware puis effacé.

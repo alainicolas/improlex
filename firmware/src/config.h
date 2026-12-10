@@ -1,11 +1,7 @@
 #pragma once
 // ======= Réseau du kit =======
-// Les identifiants Wi-Fi sont dans secrets.h (non versionné). À défaut, on utilise secrets.example.h.
-#if __has_include("secrets.h")
-#include "secrets.h"
-#else
-#include "secrets.example.h"
-#endif
+// Aucun mot de passe Wi-Fi dans le firmware (il est public) : les réseaux sont écrits dans la montre
+// par l'installation USB de StageWatch (page /install), puis modifiables depuis l'admin (⚙ Réglages montres).
 
 // Le serveur est trouvé automatiquement (annonce UDP du laptop).
 // Si la découverte échoue, on essaie cette adresse (laisser "" pour désactiver).
@@ -25,7 +21,7 @@
 #define BUZZ_ON_MS       400
 #define BUZZ_OFF_MS      180
 #define BUZZ_POWER       50      // intensité en % (100 = max ; plus bas = moins de bruit de résonance du boîtier)
-#define FW_VERSION       "0.2.6"
+#define FW_VERSION       "0.2.7"
 
 // ======= Broches T-Watch S3 (source : LilyGO src/utilities.h) =======
 #define PIN_I2C_SDA   10

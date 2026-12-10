@@ -1,5 +1,5 @@
 // StageWatch : envoie des messages courts à des montres sur scène.
-// Un seul exécutable : hub WebSocket + pages /admin, /public, /sim.
+// Un seul exécutable : hub WebSocket + pages /admin, /public, /sim, /install (installation USB des montres).
 package main
 
 import (
@@ -79,6 +79,8 @@ type Config struct {
 	Animate *bool `json:"animate"`
 	// Révélation : la montre reçoit le message seulement quand il « atterrit » sur la page public
 	Reveal bool `json:"reveal"`
+	// Réseaux écrits dans les montres par l'installation USB (mots de passe : seulement sur ce laptop)
+	InstallWiFi []WiFiNet `json:"installWifi,omitempty"`
 }
 
 type client struct {
@@ -89,11 +91,13 @@ type client struct {
 }
 
 type Hub struct {
-	mu      sync.Mutex
-	watches map[int]*Watch
-	viewers map[*client]bool // admin + public
-	history []Message
-	nextID  int64
+	mu         sync.Mutex
+	watches    map[int]*Watch
+	viewers    map[*client]bool // admin + public
+	installers map[*client]bool // pages /install ouvertes (installation USB active)
+	inst       *installer
+	history    []Message
+	nextID     int64
 	// fin prévue de la dernière animation public planifiée (ms epoch)
 	animBusyUntil int64
 	cfg           Config
@@ -103,7 +107,7 @@ type Hub struct {
 }
 
 func newHub(dataDir string) *Hub {
-	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
+	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, installers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
 	h.cfgPath = filepath.Join(dataDir, "stagewatch-config.json")
 	h.dataDir = dataDir
 	h.cfg = Config{Names: map[string]string{}, Photos: map[string]int64{}}
@@ -557,8 +561,10 @@ func (h *Hub) watchOta(c *client, m inMsg) {
 	h.pushState()
 }
 
-// Commande de réglage vers des montres connectées (firmware 0.2 minimum)
-func (h *Hub) toWatches(targets []int, v any, isOta bool) {
+// Commande de réglage vers des montres connectées (firmware 0.2 minimum).
+// otaFW : version du firmware envoyé en mise à jour ("" si ce n'est pas une mise à jour).
+func (h *Hub) toWatches(targets []int, v any, otaFW string) {
+	isOta := otaFW != ""
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	b := enc(v)
@@ -569,6 +575,11 @@ func (h *Hub) toWatches(targets []int, v any, isOta bool) {
 		}
 		if !versionAtLeast(w.FW, "0.2") {
 			w.OTA = "firmware " + w.FW + " trop ancien : un flash USB est nécessaire"
+			continue
+		}
+		// Avant 0.2.7, le Wi-Fi n°1 venait du firmware lui-même : un firmware sans mot de passe le lui ferait perdre
+		if isOta && versionAtLeast(otaFW, "0.2.7") && !versionAtLeast(w.FW, "0.2.7") {
+			w.OTA = "firmware " + w.FW + " : branche-la d'abord une fois en USB (page Installation), sinon elle perdrait son Wi-Fi"
 			continue
 		}
 		if isOta {
@@ -660,6 +671,15 @@ type inMsg struct {
 	State   string          `json:"state"`
 	Pct     *int            `json:"pct"`
 	Err     string          `json:"err"`
+	Nets    []netIn         `json:"nets"`
+	Port    string          `json:"port"`
+}
+
+// Réseau saisi dans la page /install (keep : mot de passe vide = garder celui déjà enregistré)
+type netIn struct {
+	SSID string `json:"ssid"`
+	Pass string `json:"pass"`
+	Keep bool   `json:"keep"`
 }
 
 func (h *Hub) resolveTargets(raw json.RawMessage) []int {
@@ -681,7 +701,7 @@ func (h *Hub) resolveTargets(raw json.RawMessage) []int {
 
 func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 	role := r.URL.Query().Get("role")
-	if role != "watch" && role != "admin" && role != "public" {
+	if role != "watch" && role != "admin" && role != "public" && role != "install" {
 		http.Error(w, "role invalide", 400)
 		return
 	}
@@ -691,7 +711,12 @@ func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 	}
 	c := &client{conn: conn, send: make(chan []byte, 64), role: role}
 
-	if role != "watch" {
+	if role == "install" {
+		h.mu.Lock()
+		h.installers[c] = true
+		h.mu.Unlock()
+		h.inst.broadcast()
+	} else if role != "watch" {
 		h.mu.Lock()
 		h.viewers[c] = true
 		c.push(enc(h.stateLocked()))
@@ -743,6 +768,7 @@ func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 	} else {
 		h.mu.Lock()
 		delete(h.viewers, c)
+		delete(h.installers, c)
 		h.mu.Unlock()
 	}
 }
@@ -788,18 +814,18 @@ func (h *Hub) handle(c *client, m inMsg) {
 			h.clearWatches(h.resolveTargets(m.Targets))
 		case "wifi":
 			if m.Slot != nil && *m.Slot >= 0 && *m.Slot <= 2 && len(m.SSID) <= 32 && len(m.Pass) <= 63 {
-				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "wifi", "slot": *m.Slot, "ssid": m.SSID, "pass": m.Pass}, false)
+				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "wifi", "slot": *m.Slot, "ssid": m.SSID, "pass": m.Pass}, "")
 				h.mu.Lock()
 				h.logf("RÉGLAGE Wi-Fi réseau %d = %q envoyé", *m.Slot+1, m.SSID)
 				h.mu.Unlock()
 			}
 		case "lum":
 			if m.Value >= 10 && m.Value <= 100 {
-				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "lum", "value": m.Value}, false)
+				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "lum", "value": m.Value}, "")
 			}
 		case "ota":
-			if _, err := os.Stat(h.firmwarePath()); err == nil {
-				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "ota"}, true)
+			if b, err := os.ReadFile(h.firmwarePath()); err == nil {
+				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "ota"}, fwVersion(b))
 			}
 		case "settings":
 			h.mu.Lock()
@@ -823,6 +849,17 @@ func (h *Hub) handle(c *client, m inMsg) {
 				h.pushState()
 			}
 			h.mu.Unlock()
+		}
+	case "install":
+		switch m.Type {
+		case "install-wifi":
+			if err := h.setInstallWiFi(m.Nets); err != nil {
+				c.push(enc(map[string]any{"type": "install-error", "error": err.Error()}))
+				return
+			}
+			h.inst.retryErrors() // une montre restée branchée en attendant le Wi-Fi est reprise
+		case "install-retry":
+			h.inst.retry(m.Port)
 		}
 	}
 }
@@ -913,6 +950,8 @@ func main() {
 	flag.Parse()
 
 	h := newHub(dataDir())
+	h.inst = newInstaller(h)
+	go h.inst.run()
 	sub, _ := fs.Sub(webFS, "web")
 	files := http.FileServer(http.FS(sub))
 
@@ -952,6 +991,7 @@ func main() {
 	mux.HandleFunc("/admin", page("admin"))
 	mux.HandleFunc("/public", page("public"))
 	mux.HandleFunc("/sim", page("sim"))
+	mux.HandleFunc("/install", page("install"))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
 			http.Redirect(w, r, "/admin", http.StatusFound)
@@ -995,6 +1035,7 @@ func main() {
 	fmt.Printf("  Dirigeant : http://localhost:%d/admin\n", *port)
 	fmt.Printf("  Public    : http://localhost:%d/public\n", *port)
 	fmt.Printf("  Simulateur: http://localhost:%d/sim\n", *port)
+	fmt.Printf("  Installation USB des montres : http://localhost:%d/install\n", *port)
 	fmt.Println("  Adresses de ce laptop (les montres visent l'une d'elles) :")
 	for _, ip := range localIPs() {
 		fmt.Printf("     ws://%s:%d/ws\n", ip, *port)

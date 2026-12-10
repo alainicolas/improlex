@@ -1,15 +1,27 @@
 # Firmware T-Watch S3
 
-## Avant de flasher
-Copie `src/secrets.example.h` en `src/secrets.h` et mets-y le nom et le mot de passe du Wi-Fi du kit
-(`WIFI_SSID` et `WIFI_PASSWORD`). `secrets.h` n’est jamais envoyé sur git. Aucune IP à configurer : la montre trouve le laptop toute seule
-(annonce réseau envoyée par StageWatch chaque seconde).
+## Installer des montres neuves (Mac ou Windows, rien à installer)
+Dans StageWatch, page **Installation USB** (lien en haut de la page Dirigeant, ou `http://localhost:47800/install`) :
+1. Vérifier les **Wi-Fi** (3 au maximum, en 2,4 GHz). Ils sont écrits dans chaque montre installée. Les mots de passe restent sur le laptop
+   (`stagewatch-config.json`) : ils ne sont **ni dans le firmware ni sur GitHub**.
+2. Brancher une montre (câble USB-C de **données**), l'allumer (couronne 2 s) et toucher l'écran pour la réveiller.
+   Tant que la page est ouverte, chaque montre branchée est installée automatiquement (~30 s) puis redémarre. On peut enchaîner les montres.
+3. Lui donner son numéro avec la couronne (voir plus bas). Une montre neuve démarre avec le numéro 1.
 
-## Flasher (Mac)
+Ensuite, tout passe par le Wi-Fi : mises à jour du firmware, réseaux, luminosité (**⚙ Réglages montres** dans la page Dirigeant).
+Aucune IP à configurer : la montre trouve le laptop toute seule (annonce réseau envoyée par StageWatch chaque seconde).
+
+Le firmware installé est celui de `install/`, embarqué dans l'app. Pas besoin de le changer à chaque version, puisque les montres se mettent
+ensuite à jour sans fil. Pour le remplacer : `./firmware/make-install.sh`, puis `./build.sh`.
+
+**Montres installées avant la 0.2.7** : leur Wi-Fi n°1 venait du firmware lui-même. Branche-les une fois sur la page d'installation avant
+toute mise à jour sans fil (l'admin la refuse sinon : elles perdraient leur Wi-Fi).
+
+## Flasher à la main (développement)
 1. Installer PlatformIO une fois : `python3 -m venv ~/.pio-venv && ~/.pio-venv/bin/pip install platformio`
 2. Brancher la montre (câble de **données**). Elle doit être **allumée et réveillée** (couronne 2 s, toucher l'écran) : en veille, le flash échoue avec « No serial data received ».
-3. `cd firmware && ~/.pio-venv/bin/pio run -e twatch -t upload`
-4. Choisir le numéro de la montre (voir ci-dessous) — il reste en mémoire, même après un nouveau flash.
+3. `cd firmware && ~/.pio-venv/bin/pio run -e twatch -t upload`. La montre garde ses Wi-Fi et son numéro.
+   Une montre jamais installée n'a aucun Wi-Fi (l'écran d'info affiche « aucun ») : passe-la par la page d'installation.
 
 Normalement, **pas besoin d'ouvrir la montre** (testé sur la 1re montre, deux fois de suite).
 En dernier recours seulement (le port USB apparaît/disparaît en boucle, ou le flash échoue toujours), suivre la

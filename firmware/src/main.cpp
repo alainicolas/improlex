@@ -14,6 +14,7 @@
 #include <WiFiUdp.h>
 #include <HTTPUpdate.h>
 #include <Preferences.h>
+#include <esp_partition.h>
 #include <TFT_eSPI.h>
 #include <U8g2_for_TFT_eSPI.h>
 #include <XPowersLib.h>
@@ -59,8 +60,9 @@ bool hasDrv = false;
 uint8_t curBright = 0;
 int lumPct = 100;            // luminosité réglée depuis l'admin (10..100 %), appliquée à tous les niveaux
 
-// Wi-Fi : 3 réseaux mémorisés (préférences). Le n°1 vaut par défaut celui de secrets.h.
+// Wi-Fi : 3 réseaux mémorisés (préférences), écrits par l'installation USB ou depuis l'admin.
 String wifiSsid[3], wifiPass[3];
+bool hasWifi() { return !(wifiSsid[0].isEmpty() && wifiSsid[1].isEmpty() && wifiSsid[2].isEmpty()); }
 int wifiSlot = -1;           // réseau en cours d'essai / utilisé
 uint32_t wifiTryAt = 0;
 #define WIFI_TRY_MS 15000    // temps laissé à un réseau avant de passer au suivant
@@ -261,7 +263,7 @@ void drawInfo() {
     u8f.setForegroundColor(col); u8f.setCursor(100, y); u8f.print(v); y += 30;
   };
   row("Montre", String(watchId), C_ACC);
-  row("Wi-Fi", WiFi.isConnected() ? WiFi.localIP().toString() : String("..."), WiFi.isConnected() ? C_OK : C_BAD);
+  row("Wi-Fi", WiFi.isConnected() ? WiFi.localIP().toString() : String(hasWifi() ? "..." : "aucun"), WiFi.isConnected() ? C_OK : C_BAD);
   row("Serveur", wsConnected ? serverHost + ":" + String(serverPort) : (serverHost.isEmpty() ? String("recherche") : serverHost + " ..."), wsConnected ? C_OK : C_BAD);
   int b = batteryPercent();
   // pourcentage (jauge) + tension mesurée directement (fiable même si la jauge se trompe)
@@ -332,10 +334,39 @@ void sendOta(const char* state, int pct = -1, const String& err = "") {
 // ---------- Wi-Fi ----------
 void loadWifi() {
   for (int i = 0; i < 3; i++) {
-    wifiSsid[i] = prefs.getString(("s" + String(i)).c_str(), i == 0 ? WIFI_SSID : "");
-    wifiPass[i] = prefs.getString(("p" + String(i)).c_str(), i == 0 ? WIFI_PASSWORD : "");
+    wifiSsid[i] = prefs.getString(("s" + String(i)).c_str(), "");
+    wifiPass[i] = prefs.getString(("p" + String(i)).c_str(), "");
   }
 }
+// Réseaux écrits par l'installation USB de StageWatch : bloc "SWCF" au début de la partition ffat (inutilisée).
+// Appliqué une seule fois au démarrage (enregistré dans les préférences), puis effacé.
+// Format, identique à wifiBlock() dans install.go :
+//   "SWCF" | version 1 | nombre | 3 x (nom 33 octets + mot de passe 65 octets, terminés par 0) | CRC32 (IEEE)
+#define CFG_NET_SZ (33 + 65)
+#define CFG_SIZE   (6 + 3 * CFG_NET_SZ + 4)
+static uint32_t crc32ieee(const uint8_t* p, size_t n) {
+  uint32_t c = 0xFFFFFFFF;
+  while (n--) { c ^= *p++; for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320 & (0 - (c & 1))); }
+  return ~c;
+}
+void applyInstallConfig() {
+  const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, NULL);
+  if (!part) return;
+  static uint8_t b[CFG_SIZE];
+  if (esp_partition_read(part, 0, b, CFG_SIZE) != ESP_OK) return;
+  if (memcmp(b, "SWCF", 4) || b[4] != 1) return;
+  uint32_t crc; memcpy(&crc, b + CFG_SIZE - 4, 4);
+  if (crc != crc32ieee(b, CFG_SIZE - 4)) return;
+  for (int i = 0; i < 3; i++) {
+    uint8_t* n = b + 6 + i * CFG_NET_SZ;
+    n[32] = 0; n[33 + 64] = 0;   // champs toujours terminés
+    prefs.putString(("s" + String(i)).c_str(), String((const char*)n));
+    prefs.putString(("p" + String(i)).c_str(), String((const char*)n + 33));
+  }
+  esp_partition_erase_range(part, 0, 4096);
+  LOG("Wi-Fi reçus de l'installation USB : %d\n", b[5]);
+}
+
 void wifiTryNext() {
   for (int k = 1; k <= 3; k++) {
     int i = (wifiSlot + k + 3) % 3;
@@ -538,6 +569,7 @@ void setup() {
   batCalOk = calibrateBatteryOnce(pmu, prefs);
   watchId = constrain(prefs.getInt("id", 1), 1, 8);
   lumPct = constrain(prefs.getInt("lum", 100), 10, 100);
+  applyInstallConfig();
   loadWifi();
   render();
 
