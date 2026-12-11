@@ -62,6 +62,7 @@ bool hasDrv = false;
 uint8_t curBright = 0;
 int lumPct = 100;            // luminosité réglée depuis l'admin (10..100 %), appliquée à tous les niveaux
 bool idTaken = false;        // le serveur refuse ce numéro : une autre montre l'utilise déjà
+long long lastMsgId = 0;     // dernier message affiché : renvoyé après un accusé perdu, il n'est pas revibré
 
 // Wi-Fi : 3 réseaux mémorisés (préférences), écrits par l'installation USB ou depuis l'admin.
 String wifiSsid[3], wifiPass[3];
@@ -76,7 +77,7 @@ uint32_t wifiTryAt = 0;
 const int COLS = 12, ROWS = 8, CELL_W = 19, CELL_H = 27, GRID_X = 6, GRID_Y = 22;
 
 const uint16_t C_BG = TFT_BLACK, C_TXT = TFT_WHITE, C_MUT = 0x7BEF, C_OK = 0x3E6F, C_BAD = 0xF2AA, C_ACC = 0xFE87;
-const int W = 240, H = 240, MARGIN = 6, TOPBAR = 18;
+const int W = 240, H = 240, MARGIN = 6;
 
 // ---------- Matériel ----------
 void IRAM_ATTR onPmu() { pmuIrq = true; }
@@ -478,7 +479,8 @@ void wifiTick() {
 // ---------- Émoticônes : téléchargement ----------
 // Le serveur envoie {type:"emo-sync", bank, base:[36 clés], keys:[clés de la banque active]} à la connexion et à
 // chaque changement. La montre télécharge ce qui lui manque (GET /emo/<clé>.bin), une image après l'autre, par petits
-// morceaux dans loop() : les messages restent prioritaires (au pire quelques dizaines de ms de retard).
+// morceaux dans loop() : les messages restent prioritaires (au pire quelques dizaines de ms de retard ; jusqu'à 1 s
+// si le serveur ne répond pas à l'ouverture d'un téléchargement).
 // Elle renvoie {type:"emo-state", base, imp, done, total, err} après chaque image.
 String emoBank = "";                 // banque active (écran d'info)
 String wantBase[EMO_BASE];           // clés attendues dans les emplacements de base
@@ -561,7 +563,7 @@ void emoTick() {
     if ((int32_t)(millis() - dlRetryAt) < 0) return;
     emoForget(j.slot);
     dlErased = EMO_SECTOR; dlPos = 0; dlHead = "";
-    if (!dlCli.connect(serverHost.c_str(), serverPort, 3000)) { dlFail("serveur injoignable"); return; }
+    if (!dlCli.connect(serverHost.c_str(), serverPort, 1000)) { dlFail("serveur injoignable"); return; }
     dlCli.printf("GET /emo/%s.bin HTTP/1.0\r\nHost: %s\r\n\r\n", j.key.c_str(), serverHost.c_str());
     mbedtls_sha256_init(&dlSha); mbedtls_sha256_starts_ret(&dlSha, 0);
     dlState = DL_HEAD; dlAt = millis();
@@ -672,6 +674,10 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
       const char* t = d["type"] | "";
       if (otaRunning) return;  // mise à jour en cours : on ignore tout
       if (!strcmp(t, "msg")) {
+        long long id = d["msgId"] | 0LL;
+        JsonDocument a; a["type"] = "ack"; a["msgId"] = id;
+        if (id && id == lastMsgId) { wsSend(a); return; }   // déjà affiché (accusé perdu) : on confirme sans revibrer
+        lastMsgId = id;
         buzzMessage();
         curText = String(d["text"] | "");
         curText.trim();
@@ -680,19 +686,23 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
         screenWake();
         setBrightness(BRIGHT_FULL);
         render();
-        JsonDocument a; a["type"] = "ack"; a["msgId"] = d["msgId"]; wsSend(a);
+        wsSend(a);
       } else if (!strcmp(t, "img")) {
         // Émoticône : affichée seulement si elle est dans la montre ; sinon rien (ni vibration ni affichage)
+        long long id = d["msgId"] | 0LL;
         int slot = emoFind(d["key"] | "");
-        JsonDocument a; a["msgId"] = d["msgId"];
+        JsonDocument a; a["msgId"] = id;
         if (slot < 0) { a["type"] = "nack"; wsSend(a); return; }
+        a["type"] = "ack";
+        if (id && id == lastMsgId) { wsSend(a); return; }   // déjà affichée (accusé perdu) : on confirme sans revibrer
+        lastMsgId = id;
         buzzMessage();
         curEmo = slot; curText = "";
         msgAt = millis(); infoUntil = 0;
         screenWake();
         setBrightness(BRIGHT_FULL);
         render();
-        a["type"] = "ack"; wsSend(a);
+        wsSend(a);
       } else if (!strcmp(t, "emo-sync")) {
         emoBank = String(d["bank"] | "");
         JsonArray b = d["base"], k = d["keys"];
@@ -724,7 +734,7 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
         // Une autre montre a déjà ce numéro : le serveur garde la première, celle-ci l'affiche
         idTaken = true; buzzShort(); render();
       } else if (!strcmp(t, "clear")) {
-        curText = ""; curEmo = -1; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
+        curText = ""; curEmo = -1; lastMsgId = 0; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
       }
       break;
     }
