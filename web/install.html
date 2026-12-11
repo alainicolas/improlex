@@ -44,7 +44,7 @@ ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:13px}ol li{margin
 </section>
 <section class="card">
   <h2>2. Brancher les montres</h2>
-  <div class="hint">Laisse cette page ouverte : chaque montre branchée est installée automatiquement.</div>
+  <div class="hint">Laisse cette page ouverte et affichée : chaque montre branchée est installée automatiquement.</div>
   <div class="wait" id="wait"></div>
   <div id="jobs"></div>
   <ol>
@@ -105,5 +105,8 @@ function render() {
       ${j.phase === 'flash' || j.phase === 'connect' ? `<div class="bar"><i style="width:${j.pct}%"></i></div>` : ''}
     </div>`).join('');
 }
+// Onglet masqué : plus d'installation automatique (une montre branchée sur le laptop pour charger n'est pas reflashée)
+document.addEventListener('visibilitychange', () => document.hidden ? ws.pause() : ws.resume());
+if (document.hidden) ws.pause();
 $('jobs').onclick = e => { const b = e.target.closest('[data-retry]'); if (b) ws.send({ type: 'install-retry', port: b.dataset.retry }) };
 </script></body></html>
