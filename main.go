@@ -809,7 +809,8 @@ func fwVersion(b []byte) string {
 
 var upgrader = websocket.Upgrader{
 	ReadBufferSize: 1024, WriteBufferSize: 1024,
-	CheckOrigin: func(r *http.Request) bool { return true }, // réseau local fermé
+	// Origine vérifiée dans serveWS pour la Régie et l'installation ; les montres envoient « Origin: file:// »
+	CheckOrigin: func(r *http.Request) bool { return true },
 }
 
 type inMsg struct {
@@ -890,6 +891,10 @@ func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 	role := r.URL.Query().Get("role")
 	if role != "watch" && role != "admin" && role != "public" && role != "install" {
 		http.Error(w, "role invalide", 400)
+		return
+	}
+	if (role == "admin" || role == "install") && !sameOrigin(r) {
+		http.Error(w, "connexion venue d'un autre site", http.StatusForbidden)
 		return
 	}
 	if (role == "admin" || role == "install") && !h.authed(r) {
