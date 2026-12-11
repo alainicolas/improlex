@@ -42,6 +42,13 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
 - Port du serveur : **47800** (ou le suivant libre). Les montres le trouvent toutes seules.
 - Batterie : la jauge est calibrée au 1er démarrage (profil officiel LilyGO 470 mAh). L'écran d'info affiche aussi la **tension**, plus fiable : environ 4,2 V pleine, 3,7 V à mi-charge, 3,3 V presque vide.
 
+### Émoticônes (firmware 0.4.0, jamais testé sur une vraie montre)
+- [ ] Mettre une montre en 0.4.0 (Réglages › Mise à jour), puis vérifier dans Réglages › Montres, colonne Émoticônes : « Base 24/24 ✓ » au bout d'environ 1 min.
+- [ ] Envoyer une émoticône : couleurs justes (sinon : ordre des octets dans `emoRGB565`, `emoticones.go`), plein écran, vibrations.
+- [ ] Envoyer un texte **pendant** le premier téléchargement : il doit arriver sans retard visible.
+- [ ] Importer une image, l'ajouter à une banque, l'activer : la montre la télécharge ; « Vider les imports » puis retéléchargement.
+- [ ] La note 🎵 (Chanté) est gris foncé sur fond noir : vérifier qu'elle se voit à bout de bras, sinon la remplacer dans `emoticones-base/base.json`.
+
 ## 3. Toutes les montres
 - [ ] Installer les autres : page **Installation USB** d'Improlex (Mac ou Windows), puis leur donner un numéro de 1 à 14 avec la couronne. Les 1–2 restantes servent de rechange.
 - [ ] Montres installées avant la 0.2.7 : les rebrancher une fois sur la page d'installation (leur Wi-Fi venait du firmware).

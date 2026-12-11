@@ -105,6 +105,60 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #setups{width:520px}
 .su{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.su .n{flex:1;min-width:0}.su .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn{display:inline-block;background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;text-decoration:none;padding:5px 10px;font-size:13px}.btn:hover{background:#343c48}
+
+/* ---- Émoticônes : bouton à côté du message, grille de la banque active ---- */
+.cbox{display:flex;gap:10px;align-items:stretch;position:relative}
+.cbox textarea{flex:1;min-width:0}.cbox textarea[hidden],.emopick[hidden]{display:none}
+.emobtn{flex:none;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mut);padding:6px}
+.emobtn:hover{color:var(--fg)}.emobtn.open{color:var(--fg);border-color:var(--acc);background:#343c48}
+body.noemo .emobtn,body.noemo #emoGrid{display:none!important}
+.emopick{flex:1;min-width:0;height:90px;display:flex;align-items:center;gap:14px;background:#0b0d10;border:1px solid var(--line);border-radius:8px;padding:6px 10px;outline:none}
+.emopick:focus{outline:2px solid var(--acc)}
+.emopick img{width:76px;height:76px;background:#000;border-radius:8px;flex:none}
+.emopick .x{margin-left:auto;font-size:16px;line-height:1;padding:8px 10px}
+#emoGrid{position:absolute;right:0;bottom:calc(100% + 8px);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 40px #000c;display:grid;grid-template-columns:repeat(6,64px);gap:6px}
+#emoGrid[hidden]{display:none}
+#emoGrid .head{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mut);margin-bottom:2px}#emoGrid .head b{color:var(--fg)}
+#emoGrid .e{position:relative;width:64px;height:64px;padding:4px;background:#000;border:1px solid #23272e;border-radius:10px;line-height:0}
+#emoGrid .e img{width:100%;height:100%}
+#emoGrid .e:hover,#emoGrid .e:focus{border-color:var(--acc);outline:2px solid var(--acc);background:#000}
+#emoGrid .gap{width:64px;height:64px}
+#emoGrid .warn{position:absolute;top:-6px;right:-6px;background:var(--warn);color:#111;border-radius:50%;width:18px;height:18px;font-size:12px;font-weight:800;line-height:18px;text-align:center}
+.w .last img{width:92%;height:92%;object-fit:contain}
+.h img{width:22px;height:22px;vertical-align:middle;margin-right:6px;background:#000;border-radius:4px}
+.st.bad{color:var(--bad)}
+/* Réglages › Émoticônes */
+.emolib{display:flex;flex-wrap:wrap;gap:8px 6px;margin-top:6px}
+.emolib .th{width:100%;font-size:12px;color:var(--mut);margin-top:8px;font-weight:600}
+.emolib .it{position:relative;width:70px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut)}
+.emolib .it img{width:56px;height:56px;background:#000;border-radius:8px;padding:3px}
+.emolib .it span{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emolib .it .tools{position:absolute;top:-6px;right:-2px;display:none;gap:2px}
+.emolib .it:hover .tools{display:flex}.emolib .it .tools button{background:#2a313b;padding:3px}
+.emolib.pick .it{cursor:pointer}.emolib.pick .it:hover img{outline:2px solid var(--acc)}.emolib.pick .it.used{opacity:.3;cursor:default}.emolib.pick .it.used:hover img{outline:none}
+.bk{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}
+.bk .n{width:190px;flex:none;min-width:0}.bk .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk .prev{flex:1;display:flex;gap:3px;overflow:hidden;min-width:0}.bk .prev img{width:26px;height:26px;background:#000;border-radius:5px;flex:none}
+.bk.act .n b{color:var(--acc)}
+#emoCard.drop{outline:2px dashed var(--acc);outline-offset:4px}
+details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;color:var(--mut);font-size:14px;user-select:none;list-style:none;display:flex;align-items:center;gap:6px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"";width:0;height:0;border:5px solid transparent;border-left:6px solid currentColor;margin-right:2px;transition:transform .15s;transform-origin:3px 5px}
+details.more[open] summary::before{transform:rotate(90deg)}
+details.more summary:hover{color:var(--fg)}
+#bankDlg{width:min(860px,96vw)}
+#bkGrid{display:grid;grid-template-columns:repeat(6,72px);gap:8px;margin:12px 0 6px;min-height:72px;justify-content:start}
+#bkGrid .cell{position:relative;width:72px;height:72px;background:#000;border:1px solid #2c333d;border-radius:10px;padding:5px;cursor:grab;line-height:0}
+#bkGrid .cell img{width:100%;height:100%;pointer-events:none}
+#bkGrid .cell.blank{background:transparent;border:1px dashed #47505d}
+#bkGrid .cell.over{outline:2px solid var(--acc)}
+#bkGrid .cell .x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;padding:0;border-radius:50%;font-size:11px;line-height:20px;display:none}
+#bkGrid .cell:hover .x{display:block}
+#bkGrid .empty{grid-column:1/-1;align-self:center;color:var(--mut);font-size:13px}
+#bkLib{max-height:min(330px,40vh);overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:2px}
+#impDlg{width:330px}
+#impCv{display:block;margin:0 auto 12px;width:240px;height:240px;background:#000;border-radius:12px}
 </style></head><body>
 <header><span class="dot" id="conn"></span><img class="logo" src="/crown.png" alt=""><h1>Improlex · Régie</h1><span class="badge">SHOW</span><span class="sp"></span>
   <div class="dd noshow"><button id="countBtn" title="Montres affichées dans la Régie et sur la page public">Montres affichées <b id="countVal">8</b><span class="ic" id="caret"></span></button><div id="countMenu"></div></div>
@@ -123,7 +177,12 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
   </div>
   <div class="compose">
     <div class="to" id="to"></div>
-    <textarea id="txt" placeholder="Message… (Entrée pour envoyer, Maj+Entrée = retour ligne)"></textarea>
+    <div class="cbox">
+      <textarea id="txt" placeholder="Message… (Entrée pour envoyer, Maj+Entrée = retour ligne)"></textarea>
+      <div class="emopick" id="emoPick" tabindex="0" hidden><img id="emoPickImg" alt=""><span class="hint">Entrée = envoyer · Échap = revenir au texte</span><button class="icon x" id="emoPickX" title="Revenir au texte">✕</button></div>
+      <button id="emoBtn" class="emobtn" title="Envoyer une émoticône à la place du texte"><span class="ic" id="emoIc"></span>Émoticônes</button>
+      <div id="emoGrid" hidden></div>
+    </div>
     <div class="row" style="flex-wrap:nowrap"><span class="cnt" id="cnt"></span><span class="sp"></span>
       <label class="opt noshow" title="Le message apparaît en grand sur l'écran public, puis vole vers les cases des destinataires"><input type="checkbox" id="optAnim"> Animation public</label>
       <label class="opt noshow" id="optRevealL" title="La montre reçoit le message seulement quand il atterrit sur l'écran public"><input type="checkbox" id="optReveal"> Révélation public <span class="hint">(montre retardée)</span></label>
@@ -142,6 +201,21 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
   <div class="card info"><span class="hint" id="ips">…</span></div>
 
   <div class="card">
+    <h3>Montres</h3>
+    <div class="hint">Coche les montres à régler. Tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
+    <table><thead><tr><th><input type="checkbox" id="cAll" title="Toutes"></th><th>N°</th><th>Nom</th><th>État</th><th>Batterie</th><th>Firmware</th><th>Émoticônes</th><th>Wi-Fi utilisé</th><th>Signal</th><th>Lum.</th><th>Réseaux mémorisés</th></tr></thead><tbody id="cRows"></tbody></table>
+    <div class="sub"><b>Wi-Fi</b> <span class="hint">3 réseaux mémorisés ; la montre prend celui qui est disponible. Le réseau utilisé en ce moment ne peut pas être modifié.</span>
+      <div class="row"><select id="wSlot"><option value="0">Réseau 1</option><option value="1">Réseau 2</option><option value="2">Réseau 3</option></select>
+        <input type="text" id="wSsid" placeholder="Nom du réseau" maxlength="32">
+        <span style="display:flex;min-width:220px"><input type="password" id="wPass" placeholder="Mot de passe" maxlength="63"></span>
+        <button id="wSend">Envoyer</button><button id="wDel" class="danger">Effacer ce réseau</button></div></div>
+    <div class="sub"><b>Émoticônes</b> <span class="hint">Place dans la montre : 36 pour la base, 50 pour les images importées (les plus anciennes sont remplacées quand il faut de la place).</span>
+      <div class="row"><button id="emoWipe" class="danger">Vider les imports</button><span class="hint">ceux de la banque active sont retéléchargés aussitôt</span></div></div>
+    <div class="sub"><b>Luminosité</b>
+      <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></div>
+  </div>
+
+  <div class="card">
     <h3>Simulateur</h3>
     <div class="row" style="margin-top:6px"><button id="simBtn">Ouvrir le simulateur</button><span class="hint">des montres virtuelles, pour tester ou faire une démo sans matériel</span></div>
   </div>
@@ -155,28 +229,26 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
   <div class="card">
     <h3>Régie</h3>
     <div class="row"><label class="opt"><input type="checkbox" id="optKeys"> Raccourcis clavier pour choisir les montres <span class="hint">(1–9, 10–14 en tapant les deux chiffres, 0 = toutes)</span></label></div>
+    <div class="row"><label class="opt"><input type="checkbox" id="optEmo"> Émoticônes <span class="hint">(bouton à côté du message)</span></label></div>
   </div>
 
   <div class="card">
-    <h3>Montres</h3>
-    <div class="hint">Coche les montres à régler. Tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
-    <table><thead><tr><th><input type="checkbox" id="cAll" title="Toutes"></th><th>N°</th><th>Nom</th><th>État</th><th>Batterie</th><th>Firmware</th><th>Wi-Fi utilisé</th><th>Signal</th><th>Lum.</th><th>Réseaux mémorisés</th></tr></thead><tbody id="cRows"></tbody></table>
-    <div class="sub"><b>Wi-Fi</b> <span class="hint">3 réseaux mémorisés ; la montre prend celui qui est disponible. Le réseau utilisé en ce moment ne peut pas être modifié.</span>
-      <div class="row"><select id="wSlot"><option value="0">Réseau 1</option><option value="1">Réseau 2</option><option value="2">Réseau 3</option></select>
-        <input type="text" id="wSsid" placeholder="Nom du réseau" maxlength="32">
-        <span style="display:flex;min-width:220px"><input type="password" id="wPass" placeholder="Mot de passe" maxlength="63"></span>
-        <button id="wSend">Envoyer</button><button id="wDel" class="danger">Effacer ce réseau</button></div></div>
-    <div class="sub"><b>Luminosité</b>
-      <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></div>
-    <div class="sub"><b>Mise à jour du firmware</b> <span class="hint">Chaque montre se met à jour si elle est branchée ou à 50 % minimum. Montre neuve : Installation USB, juste en dessous.</span>
-      <div class="row"><span id="fwInfo" class="hint">…</span><span class="sp"></span>
-        <button id="fwPick">Déposer un firmware.bin…</button><input type="file" id="fwFile" accept=".bin" hidden>
-        <button id="fwGo" class="primary" style="font-size:15px;padding:8px 16px">Mettre à jour</button></div></div>
+    <h3>Banque d'émoticônes</h3>
+    <div class="hint">La banque active s'affiche dans la Régie (bouton Émoticônes) et ses images sont chargées dans les montres par le Wi-Fi. Les 36 émoticônes de base sont toujours dans les montres. Une montre qui n'a pas une image n'affiche rien.</div>
+    <div class="row"><span>Banque active</span><select id="emoActive"></select></div>
+    <details class="more" id="bankMore"><summary>Gérer les banques <span id="bankCount" class="hint"></span></summary>
+      <div class="row"><span class="hint">Jusqu'à 36 émoticônes par banque, 6 par rangée. « Base » est figée : duplique-la pour en faire une variante.</span><span class="sp"></span><button id="emoNew">Nouvelle banque</button></div>
+      <div id="emoBanks" style="margin-top:6px"></div>
+    </details>
   </div>
 
-  <div class="card">
-    <h3>Installation USB</h3>
-    <div class="row" style="margin-top:6px"><button id="usbBtn">Ouvrir l'installation USB</button><span class="hint">firmware et Wi-Fi dans des montres neuves, par câble</span></div>
+  <div class="card" id="emoCard">
+    <h3>Bibliothèque d'émoticônes</h3>
+    <div class="hint">Les 36 de base (figées) et tes images. Importer : bouton ou glisser un fichier sur ce cadre.</div>
+    <details class="more" id="libMore"><summary>Voir la bibliothèque <span id="libCount" class="hint"></span></summary>
+      <div class="row" style="margin-top:6px"><button id="emoImport">Importer une image…</button><input type="file" id="emoFile" accept="image/*" hidden></div>
+      <div id="emoLib" class="emolib"></div>
+    </details>
   </div>
 
   <div class="card">
@@ -184,6 +256,16 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
     <div class="row"><label class="opt"><input type="checkbox" id="pwOn"> Demander un mot de passe</label>
       <span style="display:flex;min-width:280px"><input type="password" id="pw" placeholder="Nouveau mot de passe (vide = inchangé)" autocomplete="new-password"></span>
       <button id="pwSave">Enregistrer</button><span id="pwMsg" class="msg hint"></span><span class="sp"></span><button id="logout">Se déconnecter</button></div>
+  </div>
+
+  <div class="card">
+    <h3>Mise à jour des montres</h3>
+    <div class="sub" style="border-top:none;margin-top:8px;padding-top:0"><b>Firmware</b> <span class="hint">Par le Wi-Fi, pour les montres cochées dans Montres. Chaque montre se met à jour si elle est branchée ou à 50 % minimum.</span>
+      <div class="row"><span id="fwInfo" class="hint">…</span><span class="sp"></span>
+        <button id="fwPick">Déposer un firmware.bin…</button><input type="file" id="fwFile" accept=".bin" hidden>
+        <button id="fwGo" class="primary" style="font-size:15px;padding:8px 16px">Mettre à jour</button></div></div>
+    <div class="sub"><b>Installation USB</b> <span class="hint">firmware et Wi-Fi dans des montres neuves, par câble</span>
+      <div class="row"><button id="usbBtn">Ouvrir l'installation USB</button></div></div>
   </div>
 </div>
 
@@ -203,11 +285,30 @@ dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 
 <dialog id="setups">
   <h3>Setups</h3>
-  <div class="hint" style="margin:0 0 8px">Un setup garde les noms, les photos, les musiciens, le nombre de montres affichées et le titre de la page public. Charger un setup les remplace.</div>
+  <div class="hint" style="margin:0 0 8px">Un setup garde les noms, les photos, les musiciens, le nombre de montres affichées, le titre de la page public et la banque d'émoticônes active. Charger un setup les remplace.</div>
   <div id="setupList"></div>
   <div class="row"><input type="text" id="setupName" placeholder="Nom (ex. Match du 12 décembre)" maxlength="60" style="flex:1"><button id="setupSave" class="primary" style="font-size:15px;padding:9px 14px;white-space:nowrap">Enregistrer l'actuel</button></div>
   <div class="row"><button id="setupReset" class="danger" title="8 montres, Participant 1 à 8, sans photo ni musicien, sans titre">Tout remettre à zéro</button></div>
   <div class="row"><button id="setupImport">Importer un fichier…</button><input type="file" id="setupFile" accept=".json,application/json" hidden><span id="setupMsg" class="msg hint"></span><span class="sp"></span><button id="setupsClose">Fermer</button></div>
+</dialog>
+
+<dialog id="bankDlg">
+  <h3 id="bkTitle">Banque</h3>
+  <input type="text" id="bkName" placeholder="Nom de la banque (ex. Match, Cabaret)" maxlength="40">
+  <div class="hint" style="margin-top:8px">La grille telle qu'elle s'affiche dans la Régie (6 par rangée, 36 cases au maximum). Glisser pour réordonner, ✕ pour retirer. Clic ou glisser depuis la bibliothèque pour ajouter.</div>
+  <div id="bkGrid"></div>
+  <div class="row" style="margin-top:4px"><button id="bkBlank" class="small">Ajouter une case vide</button><span class="hint">pour commencer une nouvelle rangée</span><span class="sp"></span><span id="bkCount" class="hint"></span></div>
+  <div id="bkLib" class="emolib pick"></div>
+  <div class="end"><button id="bkCancel">Annuler</button><button class="primary" id="bkSave" style="font-size:15px;padding:8px 18px">Enregistrer</button></div>
+</dialog>
+
+<dialog id="impDlg">
+  <h3>Importer une image</h3>
+  <canvas id="impCv" width="240" height="240"></canvas>
+  <div class="row" style="justify-content:center;margin:0 0 12px"><label class="opt"><input type="radio" name="fit" id="impFit" checked> Entière</label><label class="opt"><input type="radio" name="fit" id="impCover"> Plein écran</label></div>
+  <label class="hint">Nom (affiché dans la Régie et l'historique)</label>
+  <input type="text" id="impName" maxlength="30">
+  <div class="end"><button id="impCancel">Annuler</button><button class="primary" id="impOk" style="font-size:15px;padding:8px 18px">Importer</button></div>
 </dialog>
 
 <script src="/common.js"></script>
@@ -229,6 +330,7 @@ const layoutNow = () => showLayout(shown().map(w => w.id), id => !!(state.watche
 // État = une pastille discrète (le détail au survol) ; texte seulement quand il faut agir
 function status(w) {
   if (!w.online) return ['no', 'Hors ligne'];
+  if (w.last && w.last.missing) return ['no', 'Émoticône absente de la montre : rien affiché'];
   if (w.last && w.last.pending) return ['wait', 'Révélation en cours'];
   if (w.last && !w.last.acked) return ['wait', 'Message en attente de réception'];
   return ['ok', 'Connectée'];
@@ -247,8 +349,8 @@ function render() {
         <div class="who"><div class="name"><i class="sd ${status(w)[0]}" title="${status(w)[1]}"></i>${w.musician ? '<span class="note" title="Musicien">♪</span>' : ''}${esc(w.name)}</div>
           <div class="meta">${w.online ? `<span class="bat ${w.battery >= 0 && w.battery < 20 ? 'low' : ''}" title="${w.usb ? 'Câble branché' : 'Sur batterie'}">${batText(w)}${w.usb ? ' · en charge' : ''}</span>` : '<span>Hors ligne</span>'}${w.sim ? '<span>simulateur</span>' : ''}</div></div>
       </div>
-      <div class="last ${w.last ? '' : 'empty'}">${w.last ? `<div class="tgrid" data-txt="${esc(w.last.text)}"></div>` : w.id}</div>
-      <div class="lt">${w.last ? `<span>${hhmm(w.last.time)}</span><span>${w.last.acked ? '<span class="st ok">✓ reçu</span>' : w.last.pending ? '<span class="st wait">révélation…</span>' : '<span class="st wait">… envoi</span>'}</span>` : '&nbsp;'}</div>
+      <div class="last ${w.last ? '' : 'empty'}">${w.last ? (w.last.emo ? `<img src="/emo/${w.last.emo}.png" alt="" title="${esc(w.last.text)}">` : `<div class="tgrid" data-txt="${esc(w.last.text)}"></div>`) : w.id}</div>
+      <div class="lt">${w.last ? `<span>${hhmm(w.last.time)}</span><span>${w.last.missing ? '<span class="st bad" title="La montre n\'a pas cette émoticône : elle n\'a rien affiché">✗ absente</span>' : w.last.acked ? '<span class="st ok">✓ reçu</span>' : w.last.pending ? '<span class="st wait">révélation…</span>' : '<span class="st wait">… envoi</span>'}</span>` : '&nbsp;'}</div>
     </div>`).join('');
   $('grid').querySelectorAll('.tgrid[data-txt]').forEach(g => renderGrid(g, g.dataset.txt));
   // Montres connectées mais au-delà du nombre affiché : on le signale (elles ne reçoivent rien d'ici)
@@ -256,8 +358,9 @@ function render() {
   $('extra').textContent = extra.length ? `Connectée${extra.length > 1 ? 's' : ''} mais non affichée${extra.length > 1 ? 's' : ''} : ${extra.join(', ')}` : '';
   const byId = Object.fromEntries(state.watches.map(w => [w.id, w]));
   $('hist').innerHTML = (state.history || []).slice().reverse().map(h => `
-    <div class="h"><div class="t">${hhmm(h.time)} → ${esc(byId[h.to]?.name || h.to)} ${h.acked ? '✓' : '<span style="color:var(--warn)">…</span>'}</div>${esc(h.text)}</div>`).join('') || '<div class="hint">Rien encore.</div>';
+    <div class="h"><div class="t">${hhmm(h.time)} → ${esc(byId[h.to]?.name || h.to)} ${h.missing ? '<span style="color:var(--bad)">✗ absente</span>' : h.acked ? '✓' : '<span style="color:var(--warn)">…</span>'}</div>${h.emo ? `<img src="/emo/${h.emo}.png" alt="">` : ''}${esc(h.text)}</div>`).join('') || '<div class="hint">Rien encore.</div>';
   updateCompose();
+  if (!$('emoGrid').hidden) renderEmoGrid(true);  // ⚠ à jour selon les montres sélectionnées
 }
 // Mini-écrans limités en hauteur pour que la zone de message reste visible
 function sizeGrid(L) {
@@ -271,9 +374,9 @@ function updateCompose() {
   $('to').innerHTML = names.length === 0 ? 'Choisis un ou plusieurs destinataires ci-dessus'
     : names.length === list.length ? 'À : <b>Tout le monde</b>' : 'À : <b>' + names.map(esc).join(', ') + '</b>';
   const v = $('txt').value, n = [...v.replace(/\s/g, '')].length, fits = wrapGrid(v).ok;  // espaces non comptés ; la vraie limite = tenir dans l'écran 12 x 8
-  $('cnt').classList.toggle('over', !fits);
-  $('cnt').textContent = fits ? (n ? n + ' caractère' + (n > 1 ? 's' : '') : '') : 'Trop long pour l\'écran de la montre';
-  $('send').disabled = !v.trim() || !fits;  // sans destinataire : le clic explique quoi faire
+  $('cnt').classList.toggle('over', !fits && !picked);
+  $('cnt').textContent = picked ? '' : fits ? (n ? n + ' caractère' + (n > 1 ? 's' : '') : '') : 'Trop long pour l\'écran de la montre';
+  $('send').disabled = !picked && (!v.trim() || !fits);  // sans destinataire : le clic explique quoi faire
   $('send').textContent = names.length ? 'Envoyer' : 'Envoyer…';
   $('all').textContent = allSelected() ? 'Tout désélectionner' : 'Tout sélectionner';
 }
@@ -293,34 +396,98 @@ function syncOpts() {
   $('optRevealL').classList.toggle('dis', !st.animate);
   $('countVal').textContent = count();
   $('optKeys').checked = keys;
+  $('optEmo').checked = emoOn(); document.body.classList.toggle('noemo', !emoOn());
+  if (!emoOn()) { closeEmo(); if (picked) unpick() }
   $('help').textContent = 'Clic = sélectionner · ' + (keys ? 'Touches 1–9 = choisir les montres (10–14 : taper les deux chiffres), 0 = toutes / aucune (tant que le message est vide) · ' : '') + 'Échap = tout désélectionner';
   if (document.activeElement !== $('margin')) { $('margin').value = st.margin || 0; $('marginV').textContent = (st.margin || 0) + ' %' }
   if (document.activeElement !== $('title')) $('title').value = st.title || '';
 }
 function pushOpts() { ws.send({ type: 'settings', animate: $('optAnim').checked, reveal: $('optAnim').checked && $('optReveal').checked }) }
 $('optAnim').onchange = pushOpts; $('optReveal').onchange = pushOpts;
+// Message (ou émoticône) prêt avant de choisir les destinataires : on montre où cliquer, il est gardé
+function askTargets() {
+  $('to').innerHTML = '<b style="color:var(--warn)">Choisis d\'abord le ou les destinataires ci-dessus, puis Envoyer</b>';
+  $('grid').classList.remove('nudge'); void $('grid').offsetWidth; $('grid').classList.add('nudge'); setTimeout(() => $('grid').classList.remove('nudge'), 800);
+}
 function send() {
-  const text = $('txt').value.trim(); if (!text || $('send').disabled) return;
-  if (!sel.size) {  // message tapé avant de choisir : on montre où cliquer, le texte est gardé
-    $('to').innerHTML = '<b style="color:var(--warn)">Choisis d\'abord le ou les destinataires ci-dessus, puis Envoyer</b>';
-    $('grid').classList.remove('nudge'); void $('grid').offsetWidth; $('grid').classList.add('nudge'); setTimeout(() => $('grid').classList.remove('nudge'), 800);
+  if (picked) {
+    if (!sel.size) { askTargets(); return }
+    if (ws.send({ type: 'send', targets: [...sel], emo: picked.id })) unpick(); else alert('Pas connecté au serveur');
     return;
   }
+  const text = $('txt').value.trim(); if (!text || $('send').disabled) return;
+  if (!sel.size) { askTargets(); return }
   if (ws.send({ type: 'send', targets: [...sel], text })) { $('txt').value = ''; updateCompose() } else alert('Pas connecté au serveur');
 }
 $('send').onclick = send;
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } });
 document.addEventListener('keydown', e => {
   if (document.body.classList.contains('setup') || document.querySelector('dialog[open]') || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' && !$('emoGrid').hidden) { closeEmo(true); return }
+  // Émoticône choisie : Entrée = envoyer ; Échap ou Retour arrière = revenir au texte
+  if (picked && e.key === 'Enter') { e.preventDefault(); send(); return }
+  if (picked && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Delete')) { e.preventDefault(); unpick(true); return }
   // Dans le champ message, les chiffres sélectionnent tant que le message est vide (sinon ils s'écrivent)
   const inMsg = e.target === $('txt'), msgEmpty = !$('txt').value.trim();
   if (inMsg && !msgEmpty) return;
   if (e.key === 'Escape') { sel.clear(); render(); return }
   if (/^[0-9]$/.test(e.key) && state.settings.shortcuts !== false) { e.preventDefault(); digit(+e.key); return }
   if (inMsg) return;
-  // Une lettre tapée hors du champ part directement dans le message
-  if (e.key.length === 1) $('txt').focus();
+  // Une lettre tapée hors du champ part directement dans le message (à la place de l'émoticône choisie)
+  if (e.key.length === 1) { if (picked) unpick(); $('txt').focus() }
 });
+
+// ---- Émoticônes : bouton à côté du message → grille de la banque active → l'image remplace le texte → Entrée ----
+$('emoIc').innerHTML = ICON.smile;
+let picked = null, emoIdx = -1;
+const emoOn = () => state.settings.emo !== false;
+const emoItems = () => (state.emo && state.emo.items) || [];
+// Montres sélectionnées qui n'ont pas cette image : elles n'afficheront rien
+const emoLacking = id => shown().filter(w => sel.has(w.id) && w.online && !w.sim && (!w.emo || (w.emo.missing || []).includes(id)));
+function renderEmoGrid(keepFocus) {
+  const items = emoItems(), g = $('emoGrid');
+  g.innerHTML = `<div class="head"><span>Banque <b>${esc(state.emo?.bank?.name || '')}</b></span><span>flèches + Entrée · Échap</span></div>` +
+    (items.some(Boolean) ? items.map((it, i) => {
+      if (!it) return '<span class="gap"></span>';
+      const lack = emoLacking(it.id);
+      return `<button class="e" data-i="${i}" title="${esc(it.name)}${lack.length ? ' · absente de : ' + esc(lack.map(w => w.name).join(', ')) : ''}"><img src="/emo/${it.key}.png" alt="">${lack.length ? '<span class="warn">!</span>' : ''}</button>`;
+    }).join('') : '<div class="hint" style="grid-column:1/-1;width:300px">Banque vide : Réglages › Émoticônes.</div>');
+  if (keepFocus && emoIdx >= 0) focusEmo(emoIdx);
+}
+function focusEmo(i) { const b = $('emoGrid').querySelector(`[data-i="${i}"]`); if (b) { emoIdx = i; b.focus({ preventScroll: true }) } }
+function openEmo() {
+  if (!emoOn()) return;
+  renderEmoGrid(); $('emoGrid').hidden = false; $('emoBtn').classList.add('open');
+  const items = emoItems(), cur = picked ? items.findIndex(it => it && it.id === picked.id) : -1;
+  focusEmo(cur >= 0 ? cur : items.findIndex(Boolean));
+}
+function closeEmo(refocus) {
+  if ($('emoGrid').hidden) return;
+  $('emoGrid').hidden = true; $('emoBtn').classList.remove('open'); emoIdx = -1;
+  if (refocus) (picked ? $('emoPick') : $('txt')).focus({ preventScroll: true });
+}
+// Flèches : case suivante dans la direction (les cases vides sont sautées)
+function moveEmo(step) {
+  const items = emoItems();
+  for (let i = emoIdx + step; i >= 0 && i < items.length; i += step) if (items[i]) { focusEmo(i); return }
+}
+$('emoGrid').addEventListener('keydown', e => {
+  const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -6, ArrowDown: 6 }[e.key];
+  if (k) { e.preventDefault(); moveEmo(k) }
+  else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closeEmo(true) }
+  e.stopPropagation();  // Entrée : le bouton reçoit le clic (choix), rien d'autre
+});
+$('emoGrid').onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-i]'); if (b) pickEmo(+b.dataset.i) };
+$('emoBtn').onclick = e => { e.stopPropagation(); $('emoGrid').hidden ? openEmo() : closeEmo(true) };
+document.addEventListener('click', e => { if (!e.target.closest('#emoGrid,#emoBtn')) closeEmo() });
+function pickEmo(i) { const it = emoItems()[i]; if (!it) return; picked = it; closeEmo(); showPicked(); $('emoPick').focus({ preventScroll: true }) }
+function showPicked() {
+  $('txt').hidden = !!picked; $('emoPick').hidden = !picked;  // le texte tapé est gardé, il revient avec ✕
+  if (picked) { $('emoPickImg').src = '/emo/' + picked.key + '.png'; $('emoPickImg').title = picked.name }
+  updateCompose();
+}
+function unpick(focusTxt) { picked = null; showPicked(); if (focusTxt) $('txt').focus({ preventScroll: true }) }
+$('emoPickX').onclick = () => unpick(true);
 // Chiffres : 1–9 choisissent tout de suite ; « 1 » suivi vite (0,6 s) d'un chiffre 0–4 = montre 10–14 ; 0 seul = toutes / aucune
 let lastDigit = null;
 const toggleSel = id => { if (isShown(id)) sel.has(id) ? sel.delete(id) : sel.add(id) };
@@ -355,7 +522,7 @@ setHist(!!localStorage.getItem('improlex.hist'));
 // ---- Réglages (page à part) ----
 function setSetup(on) {
   document.body.classList.toggle('setup', on); $('setupBtn').classList.toggle('on', on);
-  if (on) { loadFw(); loadPw(); loadInfo(); renderSettings(); scrollTo(0, 0) }
+  if (on) { loadFw(); loadPw(); loadInfo(); loadLib(); renderSettings(); scrollTo(0, 0) }
 }
 $('setupBtn').onclick = () => setSetup(!document.body.classList.contains('setup'));
 $('setupClose').onclick = () => setSetup(false);
@@ -370,10 +537,19 @@ function renderSettings() {
       <td><input type="checkbox" ${cfgSel.has(w.id) ? 'checked' : ''}></td><td>${w.id}</td><td>${w.musician ? '♪ ' : ''}${esc(w.name)}</td>
       <td>${w.online ? (w.sim ? 'simulateur' : 'connectée') : 'hors ligne'}${w.ota ? `<div class="ota">${esc(w.ota)}</div>` : ''}</td>
       <td>${w.online ? batText(w) + (w.mv ? ' · ' + (w.mv / 1000).toFixed(2) + ' V' : '') + (w.usb ? ' · câble' : '') : '—'}</td>
-      <td>${w.online ? esc(w.fw || '?') : '—'}</td><td>${net}</td><td>${w.online && w.rssi ? w.rssi + ' dBm' : '—'}</td><td>${w.online && w.lum ? w.lum + ' %' : '—'}</td>
+      <td>${w.online ? esc(w.fw || '?') : '—'}</td><td>${emoCell(w)}</td><td>${net}</td><td>${w.online && w.rssi ? w.rssi + ' dBm' : '—'}</td><td>${w.online && w.lum ? w.lum + ' %' : '—'}</td>
       <td class="hint">${w.online && !w.sim ? (w.wifi || []).map((n, i) => (i + 1) + '. ' + (n ? esc(n) : '—')).join('  ') : ''}</td></tr>`;
   }).join('');
   $('cAll').checked = rows.length > 0 && rows.every(w => cfgSel.has(w.id));
+}
+// Émoticônes dans la montre : banque active (présentes / total) et place prise par les imports
+function emoCell(w) {
+  if (!w.online) return '—';
+  if (w.sim) return 'simulateur';
+  if (!w.emo) return '<span style="color:var(--warn)" title="Mettre à jour le firmware (0.4.0 ou plus)">firmware trop ancien</span>';
+  const e = w.emo;
+  return `${esc(e.bank)} ${e.have}/${e.need}${e.have === e.need ? ' ✓' : ''} · imports ${e.imp}/${e.impMax}` +
+    (e.sync ? `<div class="ota">${esc(e.sync)}</div>` : '') + (e.err ? `<div class="ota" style="color:var(--bad)">échec : ${esc(e.err)}</div>` : '');
 }
 $('cRows').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return; const id = +tr.dataset.id; cfgSel.has(id) ? cfgSel.delete(id) : cfgSel.add(id); renderSettings() };
 $('cAll').onchange = () => { const rows = state.watches.filter(w => w.online || w.id <= count()); $('cAll').checked ? rows.forEach(w => cfgSel.add(w.id)) : cfgSel.clear(); renderSettings() };
@@ -402,6 +578,8 @@ $('margin').oninput = () => { $('marginV').textContent = $('margin').value + ' %
 $('titleSend').onclick = () => cmd({ type: 'display', title: $('title').value });
 $('title').addEventListener('keydown', e => { if (e.key === 'Enter') $('titleSend').click() });
 $('optKeys').onchange = () => ws.send({ type: 'display', shortcuts: $('optKeys').checked });
+$('optEmo').onchange = () => ws.send({ type: 'display', emoOn: $('optEmo').checked });
+$('emoWipe').onclick = () => { const t = targets(); if (t && confirm('Vider les images importées des montres cochées ? Celles de la banque active sont retéléchargées aussitôt ; les 36 de base restent.')) cmd({ type: 'emo-wipe', targets: t }) };
 $('simBtn').onclick = () => window.open('/sim', 'improlex-sim');
 $('usbBtn').onclick = () => window.open('/install', 'improlex-install');
 async function loadInfo() {
@@ -426,6 +604,128 @@ $('ips').onclick = e => {
   if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(u.textContent).then(ok, () => {}); else if (document.execCommand('copy')) ok();
 };
 
+// ---- Réglages › Émoticônes : banques et bibliothèque ----
+let lib = { base: [], imports: [], banks: [], active: 'base' };
+const libById = () => Object.fromEntries([...lib.base, ...lib.imports].map(e => [e.id, e]));
+const thumb = e => `<img src="/emo/${e.key}.png" alt="" loading="lazy">`;
+async function emoApi(body) {
+  const r = await fetch('/api/emo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Erreur'); return j;
+}
+const emoDo = body => emoApi(body).then(loadLib, err => alert(err.message));
+async function loadLib() { try { lib = await (await fetch('/api/emo')).json(); renderLib() } catch (_) {} }
+// Thèmes de la base dans l'ordre, puis les images importées
+function libGroups() {
+  const g = [];
+  for (const e of lib.base) { let t = g.find(x => x.name === e.theme); if (!t) g.push(t = { name: e.theme, items: [] }); t.items.push(e) }
+  g.push({ name: 'Importées', items: lib.imports, imp: true });
+  return g;
+}
+function renderLib() {
+  const by = libById(), n = b => b.items.filter(Boolean).length;
+  $('bankCount').textContent = '(' + lib.banks.length + ')';
+  $('libCount').textContent = '(' + (lib.base.length + lib.imports.length) + ')';
+  $('emoActive').innerHTML = lib.banks.map(b => `<option value="${esc(b.id)}" ${b.id === lib.active ? 'selected' : ''}>${esc(b.name)} (${n(b)})</option>`).join('');
+  $('emoBanks').innerHTML = lib.banks.map(b => `<div class="bk ${b.id === lib.active ? 'act' : ''}">
+    <div class="n"><b>${esc(b.name)}</b><span class="hint">${n(b)} émoticône${n(b) > 1 ? 's' : ''}${b.base ? ' · figée' : ''}${b.id === lib.active ? ' · active' : ''}</span></div>
+    <div class="prev">${b.items.filter(id => by[id]).map(id => thumb(by[id])).join('')}</div>
+    ${b.base ? '' : `<button class="small" data-bank-edit="${esc(b.id)}">Modifier</button>`}<button class="small" data-bank-dup="${esc(b.id)}">Dupliquer</button>
+    ${b.base ? '' : `<button class="icon" data-bank-del="${esc(b.id)}" title="Supprimer">${ICON.trash}</button>`}</div>`).join('');
+  $('emoLib').innerHTML = libGroups().map(g => `<div class="th">${esc(g.name)} (${g.items.length})</div>` +
+    (g.items.length ? g.items.map(e => `<div class="it" title="${esc(e.name)}">${thumb(e)}<span>${esc(e.name)}</span>${g.imp ? `<div class="tools"><button class="icon" data-img-ren="${e.id}" title="Renommer">${ICON.edit}</button><button class="icon" data-img-del="${e.id}" title="Supprimer">${ICON.trash}</button></div>` : ''}</div>`).join('')
+      : g.imp ? '<div class="hint">Aucune pour l\'instant.</div>' : '')).join('');
+}
+$('emoActive').onchange = () => emoDo({ op: 'activate', id: $('emoActive').value });
+$('emoBanks').onclick = e => {
+  const ed = e.target.closest('[data-bank-edit]'), dup = e.target.closest('[data-bank-dup]'), del = e.target.closest('[data-bank-del]');
+  const find = id => lib.banks.find(b => b.id === id);
+  if (ed) openBank(find(ed.dataset.bankEdit), false);
+  if (dup) openBank(find(dup.dataset.bankDup), true);
+  if (del) { const b = find(del.dataset.bankDel); if (confirm('Supprimer la banque « ' + b.name + ' » ? Les images restent dans la bibliothèque.')) emoDo({ op: 'bank-delete', id: b.id }) }
+};
+$('emoNew').onclick = () => openBank({ id: '', name: '', items: [] }, false);
+$('emoLib').onclick = e => {
+  const ren = e.target.closest('[data-img-ren]'), del = e.target.closest('[data-img-del]'), by = libById();
+  if (ren) { const name = prompt('Nouveau nom', by[ren.dataset.imgRen].name); if (name && name.trim()) emoDo({ op: 'rename', id: ren.dataset.imgRen, name }) }
+  if (del && confirm('Supprimer « ' + by[del.dataset.imgDel].name + ' » ? Elle est aussi retirée des banques.')) emoDo({ op: 'delete', id: del.dataset.imgDel });
+};
+
+// Éditeur de banque : la grille telle qu'elle s'affiche dans la Régie (6 par rangée)
+let bk = null, drag = null;
+const BANK_MAX = 36;
+function openBank(b, dup) {
+  bk = { id: dup ? '' : b.id, name: dup ? b.name + ' (copie)' : b.name, items: [...b.items] };
+  $('bkTitle').textContent = bk.id ? 'Modifier la banque' : 'Nouvelle banque';
+  $('bkName').value = bk.name; renderBank(); $('bankDlg').showModal(); if (!bk.name) $('bkName').focus();
+}
+function renderBank() {
+  const by = libById(), used = new Set(bk.items), n = bk.items.filter(Boolean).length;
+  $('bkGrid').innerHTML = bk.items.length ? bk.items.map((id, i) => by[id]
+    ? `<div class="cell" draggable="true" data-i="${i}" title="${esc(by[id].name)}">${thumb(by[id])}<button class="x" data-x="${i}" title="Retirer">✕</button></div>`
+    : `<div class="cell blank" draggable="true" data-i="${i}" title="Case vide"><button class="x" data-x="${i}" title="Retirer">✕</button></div>`).join('')
+    : '<div class="empty">Vide : clique sur des images de la bibliothèque ci-dessous.</div>';
+  $('bkCount').textContent = `${n} émoticône${n > 1 ? 's' : ''} · ${bk.items.length}/${BANK_MAX} cases`;
+  $('bkLib').innerHTML = libGroups().filter(g => g.items.length).map(g => `<div class="th">${esc(g.name)}</div>` +
+    g.items.map(e => `<div class="it ${used.has(e.id) ? 'used' : ''}" draggable="${!used.has(e.id)}" data-add="${e.id}" title="${esc(e.name)}">${thumb(e)}<span>${esc(e.name)}</span></div>`).join('')).join('');
+}
+function addToBank(id, at) {
+  if (bk.items.includes(id)) return;
+  if (bk.items.length >= BANK_MAX) { alert(BANK_MAX + ' cases au maximum'); return }
+  bk.items.splice(at == null ? bk.items.length : at, 0, id); renderBank();
+}
+$('bkLib').onclick = e => { const it = e.target.closest('[data-add]'); if (it) addToBank(it.dataset.add) };
+$('bkGrid').onclick = e => { const x = e.target.closest('[data-x]'); if (x) { bk.items.splice(+x.dataset.x, 1); renderBank() } };
+$('bkBlank').onclick = () => { if (bk.items.length < BANK_MAX) { bk.items.push(''); renderBank() } };
+$('bkGrid').addEventListener('dragstart', e => { const c = e.target.closest('.cell'); if (c) { drag = { i: +c.dataset.i }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '') } });
+$('bkLib').addEventListener('dragstart', e => { const c = e.target.closest('[data-add]'); if (c) { drag = { id: c.dataset.add }; e.dataTransfer.setData('text/plain', '') } });
+const clearOver = () => $('bkGrid').querySelectorAll('.over').forEach(c => c.classList.remove('over'));
+$('bkGrid').addEventListener('dragover', e => { if (!drag) return; e.preventDefault(); clearOver(); const c = e.target.closest('.cell'); if (c) c.classList.add('over') });
+$('bkGrid').addEventListener('dragleave', clearOver);
+$('bkGrid').addEventListener('drop', e => {
+  e.preventDefault(); clearOver(); if (!drag) return;
+  const c = e.target.closest('.cell'), j = c ? +c.dataset.i : bk.items.length;
+  if (drag.i != null) { const [x] = bk.items.splice(drag.i, 1); bk.items.splice(Math.min(j, bk.items.length), 0, x); renderBank() }  // prend la place de la case visée
+  else addToBank(drag.id, j);
+  drag = null;
+});
+document.addEventListener('dragend', () => { drag = null; clearOver() });
+$('bkCancel').onclick = () => $('bankDlg').close();
+$('bkSave').onclick = async () => {
+  bk.name = $('bkName').value.trim(); if (!bk.name) { $('bkName').focus(); return }
+  try { await emoApi({ op: 'bank-save', bank: bk }); $('bankDlg').close(); loadLib() } catch (err) { alert(err.message) }
+};
+
+// Import : recadrage en 240 x 240 dans le navigateur (aperçu sur fond noir, comme la montre)
+let impImg = null;
+async function startImport(file) {
+  if (!file || !/^image\//.test(file.type)) { alert('Choisis une image (PNG, JPG…)'); return }
+  impImg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file) }).catch(() => null);
+  if (!impImg) { alert('Image illisible'); return }
+  $('impName').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 30);
+  $('impFit').checked = true; drawImp(); $('impDlg').showModal(); $('impName').select();
+}
+function drawImp() {
+  const c = $('impCv'), x = c.getContext('2d'), W = impImg.naturalWidth, H = impImg.naturalHeight;
+  x.clearRect(0, 0, 240, 240); x.imageSmoothingQuality = 'high';
+  if ($('impCover').checked) { const s = Math.min(W, H); x.drawImage(impImg, (W - s) / 2, (H - s) / 2, s, s, 0, 0, 240, 240) }  // plein écran : rogné au centre
+  else { const k = 224 / Math.max(W, H), w = W * k, h = H * k; x.drawImage(impImg, (240 - w) / 2, (240 - h) / 2, w, h) }    // entière : petite marge
+}
+$('impFit').onchange = drawImp; $('impCover').onchange = drawImp;
+$('impCancel').onclick = () => $('impDlg').close();
+$('impOk').onclick = async () => {
+  const blob = await new Promise(r => $('impCv').toBlob(r, 'image/png'));
+  const r = await fetch('/api/emo?import&name=' + encodeURIComponent($('impName').value.trim()), { method: 'POST', body: blob });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { alert(j.error || 'Import refusé'); return }
+  $('impDlg').close(); loadLib();
+};
+$('impName').addEventListener('keydown', e => { if (e.key === 'Enter') $('impOk').click() });
+$('emoImport').onclick = () => $('emoFile').click();
+$('emoFile').onchange = () => { const f = $('emoFile').files[0]; $('emoFile').value = ''; startImport(f) };
+$('emoCard').addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); $('emoCard').classList.add('drop') } });
+$('emoCard').addEventListener('dragleave', e => { if (!$('emoCard').contains(e.relatedTarget)) $('emoCard').classList.remove('drop') });
+$('emoCard').addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); $('emoCard').classList.remove('drop'); $('libMore').open = true; startImport(e.dataTransfer.files[0]) });
+
 // ---- Setups ----
 const setupSay = (t, ok) => { $('setupMsg').textContent = t; $('setupMsg').className = 'msg hint ' + (ok ? 'ok' : 'bad') };
 async function api(body) {
@@ -434,7 +734,7 @@ async function api(body) {
 }
 async function loadSetups() {
   const list = await (await fetch('/api/setups')).json();
-  $('setupList').innerHTML = list.length ? list.map(s => `<div class="su"><div class="n"><b>${esc(s.name)}</b><span class="hint">${new Date(s.saved).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${s.count} montres</span></div>
+  $('setupList').innerHTML = list.length ? list.map(s => `<div class="su"><div class="n"><b>${esc(s.name)}</b><span class="hint">${new Date(s.saved).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${s.count} montres${s.bank ? ' · banque ' + esc(s.bank) : ''}</span></div>
     <button class="small" data-load="${esc(s.name)}">Charger</button><a class="btn" href="/api/setups?export=${encodeURIComponent(s.name)}" download>Exporter</a><button class="icon" data-del="${esc(s.name)}" title="Supprimer">${ICON.trash}</button></div>`).join('')
     : '<div class="hint">Aucun setup enregistré.</div>';
 }
@@ -443,7 +743,10 @@ $('setupsClose').onclick = () => $('setups').close();
 $('setupList').onclick = async e => {
   const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
   try {
-    if (l && confirm('Charger « ' + l.dataset.load + ' » ? Les noms, photos, musiciens, nombre de montres et titre actuels sont remplacés.')) { await api({ action: 'load', name: l.dataset.load }); setupSay('« ' + l.dataset.load + ' » chargé', true) }
+    if (l && confirm('Charger « ' + l.dataset.load + ' » ? Les noms, photos, musiciens, nombre de montres, titre et banque d\'émoticônes actuels sont remplacés.')) {
+      const j = await api({ action: 'load', name: l.dataset.load });
+      j.warn ? setupSay('« ' + l.dataset.load + ' » chargé, mais ' + j.warn) : setupSay('« ' + l.dataset.load + ' » chargé', true);
+    }
     if (d && confirm('Supprimer le setup « ' + d.dataset.del + ' » ?')) { await api({ action: 'delete', name: d.dataset.del }); loadSetups() }
   } catch (err) { setupSay(err.message) }
 };

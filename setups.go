@@ -1,4 +1,5 @@
-// Setups : préparer un spectacle à l'avance (noms, photos, musicien, nombre de montres affichées, titre de la page public).
+// Setups : préparer un spectacle à l'avance (noms, photos, musicien, nombre de montres affichées, titre de la page public,
+// banque d'émoticônes active).
 // Chaque setup est un fichier JSON autonome (photos incluses) dans setups/ : le même fichier sert à l'export/import
 // pour passer d'un ordinateur à l'autre.
 package main
@@ -34,6 +35,9 @@ type setupFile struct {
 	Count   int          `json:"count"`
 	Title   string       `json:"title,omitempty"`
 	Watches []setupWatch `json:"watches"`
+	// Banque d'émoticônes active : par son id, sinon par son nom (setup importé d'un autre ordinateur)
+	EmoBank     string `json:"emoBank,omitempty"`
+	EmoBankName string `json:"emoBankName,omitempty"`
 }
 
 var unsafeChars = regexp.MustCompile(`[^\p{L}\p{N} _\-]+`)
@@ -58,7 +62,8 @@ func readSetup(b []byte) (*setupFile, error) {
 
 // Setup à partir de la configuration actuelle (à appeler avec h.mu verrouillé)
 func (h *Hub) currentSetupLocked(name string) *setupFile {
-	s := &setupFile{App: "improlex", Version: 1, Name: name, Saved: time.Now().UnixMilli(), Count: h.count(), Title: h.cfg.PublicTitle}
+	s := &setupFile{App: "improlex", Version: 1, Name: name, Saved: time.Now().UnixMilli(), Count: h.count(), Title: h.cfg.PublicTitle,
+		EmoBank: h.emo.active, EmoBankName: h.emo.activeBank().Name}
 	for id := 1; id <= maxWatches; id++ {
 		sw := setupWatch{ID: id, Name: h.cfg.Names[strconv.Itoa(id)], Musician: h.isMusician(id)}
 		if b, err := os.ReadFile(h.photoPath(id)); err == nil {
@@ -71,8 +76,9 @@ func (h *Hub) currentSetupLocked(name string) *setupFile {
 	return s
 }
 
-// Applique un setup : remplace noms, photos, musicien, nombre de montres et titre (à appeler avec h.mu verrouillé)
-func (h *Hub) applySetupLocked(s *setupFile) {
+// Applique un setup : remplace noms, photos, musicien, nombre de montres, titre et banque d'émoticônes active
+// (à appeler avec h.mu verrouillé). Renvoie un avertissement si la banque du setup n'existe plus.
+func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 	byID := map[int]setupWatch{}
 	for _, w := range s.Watches {
 		byID[w.ID] = w
@@ -101,6 +107,23 @@ func (h *Hub) applySetupLocked(s *setupFile) {
 	h.cfg.Count = max(1, min(maxWatches, s.Count))
 	h.cfg.PublicTitle = s.Title
 	h.saveCfg()
+	if s.EmoBank != "" || s.EmoBankName != "" {
+		bk := h.emo.bank(s.EmoBank)
+		for i := range h.emo.banks {
+			if bk == nil && s.EmoBankName != "" && h.emo.banks[i].Name == s.EmoBankName {
+				bk = &h.emo.banks[i]
+			}
+		}
+		switch {
+		case bk == nil:
+			warn = "banque d'émoticônes « " + s.EmoBankName + " » introuvable : banque active inchangée"
+		case bk.ID != h.emo.active:
+			h.emo.active = bk.ID
+			h.logf("BANQUE active : %s (setup)", bk.Name)
+			h.emoChangedLocked()
+		}
+	}
+	return warn
 }
 
 func isImage(b []byte) bool {
@@ -197,9 +220,11 @@ func (h *Hub) serveSetupsAPI(w http.ResponseWriter, r *http.Request) {
 				fail(400, err.Error())
 				return
 			}
-			h.applySetupLocked(s)
+			warn := h.applySetupLocked(s)
 			h.logf("SETUP chargé : %s (%d montres affichées)", s.Name, h.count())
 			h.pushState()
+			w.Write(enc(map[string]string{"warn": warn}))
+			return
 		case "delete":
 			_ = os.Remove(p)
 			h.logf("SETUP supprimé : %s", in.Name)
@@ -215,13 +240,14 @@ func (h *Hub) serveSetupsAPI(w http.ResponseWriter, r *http.Request) {
 		Name  string `json:"name"`
 		Saved int64  `json:"saved"`
 		Count int    `json:"count"`
+		Bank  string `json:"bank,omitempty"`
 	}
 	list := []item{}
 	files, _ := filepath.Glob(filepath.Join(h.setupsDir(), "*.json"))
 	for _, f := range files {
 		if b, err := os.ReadFile(f); err == nil {
 			if s, err := readSetup(b); err == nil {
-				list = append(list, item{s.Name, s.Saved, s.Count})
+				list = append(list, item{s.Name, s.Saved, s.Count, s.EmoBankName})
 			}
 		}
 	}

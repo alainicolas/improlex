@@ -48,6 +48,9 @@ type Message struct {
 	AckAt int64  `json:"ackAt,omitempty"`
 	// Pending : retenu côté serveur jusqu'à la fin de l'animation public (mode révélation)
 	Pending bool `json:"pending,omitempty"`
+	// Émoticône : clé de l'image (Text = son nom) ; Missing : la montre ne l'a pas, elle n'a rien affiché
+	Emo     string `json:"emo,omitempty"`
+	Missing bool   `json:"missing,omitempty"`
 }
 
 type Watch struct {
@@ -60,17 +63,23 @@ type Watch struct {
 	Charging   bool   `json:"chg"`     // en charge
 	FW         string `json:"fw"`      // version du firmware
 	lastBatLog int64
-	LastSeen   int64    `json:"lastSeen"`
-	Last       *Message `json:"last"`
-	Sim        bool     `json:"sim"`
-	Photo      string   `json:"photo"`
-	WiFi       []string `json:"wifi,omitempty"` // noms des 3 réseaux mémorisés
-	Slot       int      `json:"slot"`           // réseau utilisé (0..2), -1 inconnu
-	RSSI       int      `json:"rssi"`           // signal Wi-Fi (dBm)
-	Lum        int      `json:"lum"`            // luminosité (%)
-	OTA        string   `json:"ota,omitempty"`  // état de la mise à jour en cours
-	Musician   bool     `json:"musician"`       // musicien : toujours à droite (Régie et page public)
+	LastSeen   int64     `json:"lastSeen"`
+	Last       *Message  `json:"last"`
+	Sim        bool      `json:"sim"`
+	Photo      string    `json:"photo"`
+	WiFi       []string  `json:"wifi,omitempty"` // noms des 3 réseaux mémorisés
+	Slot       int       `json:"slot"`           // réseau utilisé (0..2), -1 inconnu
+	RSSI       int       `json:"rssi"`           // signal Wi-Fi (dBm)
+	Lum        int       `json:"lum"`            // luminosité (%)
+	OTA        string    `json:"ota,omitempty"`  // état de la mise à jour en cours
+	Musician   bool      `json:"musician"`       // musicien : toujours à droite (Régie et page public)
+	Emo        *watchEmo `json:"emo,omitempty"`  // émoticônes dans la montre (nil : firmware sans émoticônes)
 	conn       *client
+	emoCap     bool     // firmware avec émoticônes (0.4.0 et plus)
+	emoBase    []string // clés présentes dans les emplacements de base / imports (retour de la montre)
+	emoImp     []string
+	emoSync    string // téléchargement en cours
+	emoErr     string
 }
 
 type Config struct {
@@ -92,6 +101,8 @@ type Config struct {
 	PublicTitle  string  `json:"publicTitle,omitempty"`
 	PublicMargin int     `json:"publicMargin,omitempty"`
 	Auth         AuthCfg `json:"auth"`
+	// Bouton « Émoticônes » à côté du message dans la Régie ; nil = activé
+	Emoticones *bool `json:"emoticones,omitempty"`
 }
 
 const defaultCount = 8
@@ -153,6 +164,7 @@ type Hub struct {
 	cfgPath       string
 	dataDir       string
 	logFile       *os.File
+	emo           *emoLib
 }
 
 func newHub(dataDir string) *Hub {
@@ -176,6 +188,7 @@ func newHub(dataDir string) *Hub {
 		}
 	}
 	h.ensureAuth()
+	h.emo = loadEmoLib(dataDir)
 	if h.cfg.Musician > 0 && len(h.cfg.Musicians) == 0 { // ancien format
 		h.cfg.Musicians, h.cfg.Musician = []int{h.cfg.Musician}, 0
 	}
@@ -316,7 +329,8 @@ func (h *Hub) stateLocked() map[string]any {
 	}
 	return map[string]any{"type": "state", "watches": list, "history": hist,
 		"settings": map[string]any{"animate": h.animate(), "reveal": h.cfg.Reveal, "count": h.count(),
-			"title": h.cfg.PublicTitle, "margin": h.cfg.PublicMargin, "shortcuts": h.shortcuts()}}
+			"title": h.cfg.PublicTitle, "margin": h.cfg.PublicMargin, "shortcuts": h.shortcuts(), "emo": h.emoOn()},
+		"emo": h.emoStateLocked()}
 }
 
 func (h *Hub) pushState() { h.broadcastViewers(h.stateLocked()) }
@@ -346,7 +360,8 @@ func showTime(text string, late bool) int64 {
 
 func (h *Hub) animate() bool { return h.cfg.Animate == nil || *h.cfg.Animate }
 
-func (h *Hub) sendText(targets []int, text string) {
+// Envoi d'un texte, ou d'une émoticône (emo = sa clé, text = son nom)
+func (h *Hub) sendMsg(targets []int, text, emo string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	nowT := time.Now()
@@ -361,6 +376,9 @@ func (h *Hub) sendText(targets []int, text string) {
 		}
 		delay = start - now
 		show = showTime(text, delay > 0) // déjà du retard : révélation raccourcie
+		if emo != "" {
+			show = showMin // une image se lit d'un coup d'œil
+		}
 		dur = show + animFly
 		h.animBusyUntil = start + dur + animGap
 	}
@@ -377,33 +395,38 @@ func (h *Hub) sendText(targets []int, text string) {
 		}
 		ids = append(ids, id)
 		h.nextID++
-		m := &Message{MsgID: h.nextID, To: id, Text: text, Time: now, Pending: reveal}
+		m := &Message{MsgID: h.nextID, To: id, Text: text, Time: now, Pending: reveal, Emo: emo}
 		w.Last = m
 		h.history = append(h.history, *m)
+		what := strconv.Quote(text)
+		if emo != "" {
+			what = "[émoticône « " + text + " »]"
+		}
 		if reveal {
-			h.logf("ENVOI   -> %d (%s) : %q  [révélation : montre dans %.1f s]", id, w.Name, text, landing.Seconds())
+			h.logf("ENVOI   -> %d (%s) : %s  [révélation : montre dans %.1f s]", id, w.Name, what, landing.Seconds())
 			wid, mid := id, m.MsgID
 			time.AfterFunc(landing, func() { h.deliverHeld(wid, mid) })
 		} else {
-			if w.conn != nil {
-				w.conn.push(msgFrame(m))
-			}
-			h.logf("ENVOI   -> %d (%s) : %q%s", id, w.Name, text, ifs(w.conn != nil, "", offlineNote))
+			h.logf("ENVOI   -> %d (%s) : %s%s", id, w.Name, what, ifs(w.conn != nil, "", offlineNote))
+			h.deliverLocked(w, m)
 		}
 	}
 	if len(ids) == 0 {
 		return
 	}
 	h.broadcastViewers(map[string]any{"type": "send", "batch": map[string]any{
-		"id": batchID, "to": ids, "text": text, "delay": delay, "dur": dur, "show": show, "reveal": reveal}})
+		"id": batchID, "to": ids, "text": text, "emo": emo, "delay": delay, "dur": dur, "show": show, "reveal": reveal}})
 	if len(h.history) > 500 {
 		h.history = h.history[len(h.history)-500:]
 	}
 	h.pushState()
 }
 
-// Trame « message » envoyée à une montre
+// Trame « message » (ou « émoticône ») envoyée à une montre
 func msgFrame(m *Message) []byte {
+	if m.Emo != "" {
+		return enc(map[string]any{"type": "img", "msgId": m.MsgID, "key": m.Emo})
+	}
 	return enc(map[string]any{"type": "msg", "msgId": m.MsgID, "text": m.Text})
 }
 
@@ -469,10 +492,8 @@ func (h *Hub) deliverHeld(id int, msgID int64) {
 	if last {
 		w.Last.Pending = false
 	}
-	if w.conn != nil {
-		w.conn.push(msgFrame(m))
-	}
 	h.logf("RÉVÉLÉ  -> %d (%s)%s", id, w.Name, ifs(w.conn != nil, "", offlineNote))
+	h.deliverLocked(w, m)
 	h.pushState()
 }
 
@@ -540,9 +561,15 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 	w.LastSeen = time.Now().UnixMilli()
 	h.logf("CONNEXION montre %d (%s)%s%s", id, w.Name, ifs(sim, " [simulateur]", ""),
 		ifs(m.FW != "", " firmware "+m.FW, ""))
-	// Re-livre le dernier message s'il n'a pas été confirmé
-	if w.Last != nil && !w.Last.Acked && !w.Last.Pending {
-		c.push(msgFrame(w.Last))
+	// Émoticônes : la montre compare avec ce qu'elle a et télécharge ce qui manque (elle renvoie son état ensuite)
+	w.emoCap, w.emoBase, w.emoImp, w.emoSync, w.emoErr = m.EmoCap, nil, nil, "", ""
+	if w.emoCap && !sim {
+		c.push(h.emoSyncFrame())
+	}
+	h.emoStatusLocked(w)
+	// Re-livre le dernier message s'il n'a pas été confirmé (sauf une émoticône absente : elle arriverait en retard)
+	if w.Last != nil && !w.Last.Acked && !w.Last.Pending && !w.Last.Missing {
+		h.deliverLocked(w, w.Last)
 	}
 	h.pushState()
 }
@@ -741,6 +768,13 @@ type inMsg struct {
 	Margin    *int            `json:"margin"`
 	Musician  *bool           `json:"musician"`
 	Shortcuts *bool           `json:"shortcuts"`
+	Emo       string          `json:"emo"`    // admin : id de l'émoticône à envoyer
+	EmoOn     *bool           `json:"emoOn"`  // admin : bouton Émoticônes de la Régie
+	EmoCap    bool            `json:"emoCap"` // montre : firmware avec émoticônes
+	Base      []string        `json:"base"`   // montre : clés des emplacements de base…
+	Imp       []string        `json:"imp"`    // …et des emplacements d'imports ("" = libre)
+	Done      int             `json:"done"`   // montre : téléchargement en cours (images faites / à faire)
+	Total     int             `json:"total"`
 }
 
 // Réseau saisi dans la page /install (keep : mot de passe vide = garder celui déjà enregistré)
@@ -861,6 +895,10 @@ func (h *Hub) handle(c *client, m inMsg) {
 			h.watchBeat(c, bat, m)
 		case "ack":
 			h.watchAck(c, m.MsgID)
+		case "nack": // émoticône absente de la montre
+			h.watchNack(c, m.MsgID)
+		case "emo-state":
+			h.watchEmoState(c, m)
 		case "ota":
 			h.watchOta(c, m)
 		case "wifi-refused":
@@ -874,6 +912,15 @@ func (h *Hub) handle(c *client, m inMsg) {
 	case "admin":
 		switch m.Type {
 		case "send":
+			if m.Emo != "" {
+				h.mu.Lock()
+				e := h.emo.byID[m.Emo]
+				h.mu.Unlock()
+				if e != nil {
+					h.sendMsg(h.resolveTargets(m.Targets), e.Name, e.Key)
+				}
+				return
+			}
 			text := []rune(strings.TrimSpace(m.Text))
 			if len(text) == 0 {
 				return
@@ -881,9 +928,11 @@ func (h *Hub) handle(c *client, m inMsg) {
 			if len(text) > maxText {
 				text = text[:maxText]
 			}
-			h.sendText(h.resolveTargets(m.Targets), string(text))
+			h.sendMsg(h.resolveTargets(m.Targets), string(text), "")
 		case "clear":
 			h.clearWatches(h.resolveTargets(m.Targets))
+		case "emo-wipe":
+			h.emoWipe(h.resolveTargets(m.Targets))
 		case "wifi":
 			if m.Slot != nil && *m.Slot >= 0 && *m.Slot <= 2 && len(m.SSID) <= 32 && len(m.Pass) <= 63 {
 				h.toWatches(h.resolveTargets(m.Targets), map[string]any{"type": "wifi", "slot": *m.Slot, "ssid": m.SSID, "pass": m.Pass}, "")
@@ -922,6 +971,9 @@ func (h *Hub) handle(c *client, m inMsg) {
 			}
 			if m.Shortcuts != nil {
 				h.cfg.Shortcuts = m.Shortcuts
+			}
+			if m.EmoOn != nil {
+				h.cfg.Emoticones = m.EmoOn
 			}
 			h.saveCfg()
 			h.pushState()
@@ -1064,6 +1116,8 @@ func main() {
 	mux.HandleFunc("/ws", h.serveWS) // vérifie le mot de passe pour les rôles admin et install
 	mux.HandleFunc("/api/photo", h.protect(h.servePhotoAPI))
 	mux.HandleFunc("/photo/", h.servePhoto)
+	mux.HandleFunc("/emo/", h.serveEmo) // images des émoticônes : page public et montres (sans mot de passe)
+	mux.HandleFunc("/api/emo", h.protect(h.serveEmoAPI))
 	mux.HandleFunc("/api/firmware", h.protect(h.serveFirmwareAPI))
 	mux.HandleFunc("/api/setups", h.protect(h.serveSetupsAPI))
 	mux.HandleFunc("/api/password", h.protect(h.servePasswordAPI))

@@ -17,7 +17,12 @@
 .ph{border-radius:50%;flex:none;background:#2e2f35 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:#cfd3d9}
 .c .ph{width:calc(var(--k,1)*9vh);height:calc(var(--k,1)*9vh);font-size:calc(var(--k,1)*3.6vh)}
 .c .n{font-size:calc(var(--k,1)*4.2vh);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6d9de}
-.c .m{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.c .m{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+/* Émoticône : le plus grand carré qui tient dans la zone du message */
+.c .m img.emo{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.c .m.isemo img.emo{display:block}.c .m.isemo .tgrid{visibility:hidden}
+#big img,.fly img{display:none;width:90%;height:90%;object-fit:contain}
+#big.isemo img,.fly.isemo img{display:block}#big.isemo .tgrid{display:none}
 .c{--mc:var(--acc)}
 /* Musicien : liseré plus clair et petite note de musique */
 .c.mus{border-color:#45464f}
@@ -54,7 +59,7 @@
 @media (prefers-reduced-motion:reduce){.c.land,.c.mus.beating,#who .p.in,#big.in{animation:none}}
 </style></head><body>
 <div id="wrap"><div id="title"></div><div id="grid"></div></div>
-<div id="stage"><div id="who"></div><div id="bigWrap"><div id="big"><div class="tgrid" id="bigGrid"></div></div></div></div>
+<div id="stage"><div id="who"></div><div id="bigWrap"><div id="big"><div class="tgrid" id="bigGrid"></div><img id="bigEmo" alt=""></div></div></div>
 <div id="off">connexion au serveur…</div>
 <script src="/common.js"></script>
 <script>
@@ -74,7 +79,7 @@ const PALETTE = ['#ffd23f', '#3ad6ff', '#ff5fa2', '#7ee35a', '#b48cff', '#ff8a3d
 let paletteIdx = 0;
 const nextColor = () => PALETTE[paletteIdx++ % PALETTE.length];
 let watches = [], settings = {}, fresh = {}, built = '', order = [];
-const shown = {};     // id -> texte affiché dans la case (peut être en retard sur le serveur pendant l'animation)
+const shown = {};     // id -> contenu affiché dans la case (peut être en retard sur le serveur pendant l'animation)
 const holding = {};   // id -> nombre d'animations en attente/en cours vers cette case
 const $ = id => document.getElementById(id);
 const byId = id => watches.find(w => w.id === id);
@@ -92,7 +97,7 @@ function render() {
   const g = $('grid');
   const sig = watches.map(w => w.id).join(',');
   if (sig !== built) {
-    g.innerHTML = watches.map(w => `<div class="c" data-id="${w.id}"><span class="note">♪</span><div class="hd"><div class="ph"></div><div class="n"></div></div><div class="m"><div class="tgrid"></div></div></div>`).join('');
+    g.innerHTML = watches.map(w => `<div class="c" data-id="${w.id}"><span class="note">♪</span><div class="hd"><div class="ph"></div><div class="n"></div></div><div class="m"><div class="tgrid"></div><img class="emo" alt=""></div></div>`).join('');
     built = sig;
   }
   document.documentElement.style.setProperty('--m', settings.margin || 0);
@@ -107,7 +112,7 @@ function render() {
     c.classList.toggle('mus', !!w.musician);
     c.classList.toggle('out', !order.includes(w.id));
     // pendant qu'une animation vole vers cette case, on garde l'ancien texte
-    if (!holding[w.id]) setCellText(w.id, w.last ? w.last.text : '');
+    if (!holding[w.id]) setCell(w.id, w.last ? w.last.text : '', w.last && w.last.emo);
     if (!w.last && !holding[w.id]) { delete fresh[w.id]; c.classList.remove('tinted') }  // écran effacé : plus de couleur
     c.classList.toggle('fresh', Date.now() - (fresh[w.id] || 0) < FRESH_MS);
     c.classList.toggle('beating', !!w.musician && Date.now() - (fresh[w.id] || 0) < BEAT_CELL_MS);
@@ -116,9 +121,16 @@ function render() {
 }
 const cell = id => $('grid').querySelector(`[data-id="${id}"]`);
 function setPhoto(ph, w) { ph.style.backgroundImage = w.photo ? `url('${w.photo}')` : ''; ph.textContent = w.photo ? '' : initials(w.name) }
-function setCellText(id, txt) {
-  if (shown[id] === txt) return;
-  shown[id] = txt; renderGrid(cell(id).querySelector('.tgrid'), txt);
+// Contenu d'une case : texte (grille 12 x 8) ou émoticône (image)
+const emoSrc = key => '/emo/' + key + '.png';
+function setCell(id, txt, emo) {
+  const sig = emo ? '\u0001' + emo : txt;
+  if (shown[id] === sig) return;
+  shown[id] = sig;
+  const m = cell(id).querySelector('.m');
+  m.classList.toggle('isemo', !!emo);
+  if (emo) m.querySelector('img.emo').src = emoSrc(emo);
+  renderGrid(m.querySelector('.tgrid'), emo ? '' : txt);
 }
 // Disposition commune avec la Régie (showLayout dans common.js) : demi-ligne à droite si nombre impair, musiciens à droite
 function layout() {
@@ -167,16 +179,17 @@ let chain = Promise.resolve();
 function enqueue(b) {
   b.color = nextColor();
   if (!b.dur) { // animation désactivée : mise à jour directe
-    for (const id of b.to) { fresh[id] = Date.now(); land(id, b.text, b.color, false) }
+    for (const id of b.to) { fresh[id] = Date.now(); land(id, b, b.color, false) }
     return;
   }
   for (const id of b.to) holding[id] = (holding[id] || 0) + 1;
+  if (b.emo) new Image().src = emoSrc(b.emo);  // chargée avant la révélation
   const startAt = Date.now() + b.delay;
   chain = chain.then(() => play(b, startAt)).catch(() => {});
 }
-function land(id, text, color, shake = true) {
+function land(id, b, color, shake = true) {
   const c = cell(id); if (!c) return;
-  setCellText(id, text);
+  setCell(id, b.text, b.emo);
   c.style.setProperty('--mc', color); c.classList.add('tinted');
   fresh[id] = Date.now(); c.classList.add('fresh');
   if (isMus(id)) c.classList.add('beating');
@@ -224,7 +237,9 @@ async function play(b, startAt) {
   const kBig = { cw, ch: Math.floor(cw * 27 / 19), fs: Math.floor(cw * 1.55) };
   big.style.width = big.style.height = Math.round(side) + 'px';
   applyMetrics($('bigGrid'), kBig);
-  renderGrid($('bigGrid'), b.text);
+  renderGrid($('bigGrid'), b.emo ? '' : b.text);
+  big.classList.toggle('isemo', !!b.emo);
+  if (b.emo) $('bigEmo').src = emoSrc(b.emo);
   $('grid').classList.add('dim'); $('title').classList.add('dim');
   stage.classList.add('on');
   big.classList.remove('in'); big.style.opacity = ''; big.style.transform = ''; void big.offsetWidth; big.classList.add('in');
@@ -242,16 +257,24 @@ async function play(b, startAt) {
   setTimeout(() => { $('grid').classList.remove('dim'); $('title').classList.remove('dim') }, 150);  // la grille revient juste après le départ des copies
   const kCell = cellMetrics();
   const flights = ids.map((id, i) => {
-    // cible = la grille de texte de la case : les lettres se posent exactement sur celles de la case
-    const target = layoutRect(cell(id).querySelector('.tgrid'));
     const f = document.createElement('div'); f.className = 'fly'; f.style.setProperty('--mc', b.color);
     f.style.left = from.left + 'px'; f.style.top = from.top + 'px'; f.style.width = from.width + 'px'; f.style.height = from.height + 'px';
-    // grille volante = grille de la case agrandie à l'identique (mêmes proportions, pas d'arrondi)
-    const S = kBig.cw / kCell.cw;
-    const g = document.createElement('div'); g.className = 'tgrid';
-    applyMetrics(g, { cw: kCell.cw * S, ch: kCell.ch * S, fs: kCell.fs * S }); renderGrid(g, b.text); f.appendChild(g);
+    let target, g;
+    if (b.emo) {
+      // émoticône : l'image volante se pose sur le carré de l'image dans la case
+      const m = layoutRect(cell(id).querySelector('.m')), side = Math.min(m.width, m.height);
+      target = { left: m.left + (m.width - side) / 2, top: m.top + (m.height - side) / 2, width: side };
+      f.classList.add('isemo'); g = document.createElement('img'); g.src = emoSrc(b.emo); f.appendChild(g);
+    } else {
+      // cible = la grille de texte de la case : les lettres se posent exactement sur celles de la case
+      target = layoutRect(cell(id).querySelector('.tgrid'));
+      // grille volante = grille de la case agrandie à l'identique (mêmes proportions, pas d'arrondi)
+      const S = kBig.cw / kCell.cw;
+      g = document.createElement('div'); g.className = 'tgrid';
+      applyMetrics(g, { cw: kCell.cw * S, ch: kCell.ch * S, fs: kCell.fs * S }); renderGrid(g, b.text); f.appendChild(g);
+    }
     document.body.appendChild(f);
-    const fg = g.getBoundingClientRect();  // position réelle du texte dans le carré volant
+    const fg = g.getBoundingClientRect();  // position réelle du texte (ou de l'image) dans le carré volant
     // échelle grille→grille, origine en haut à gauche (transform-origin:0 0)
     const s = target.width / fg.width;
     const dx = target.left - from.left - (fg.left - from.left) * s;
@@ -263,7 +286,7 @@ async function play(b, startAt) {
     ], { duration: tFlyDur, delay: i * 60, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'forwards' }).finished.then(() => {
       f.remove();
       holding[id] = Math.max(0, (holding[id] || 1) - 1);
-      land(id, b.text, b.color);
+      land(id, b, b.color);
     });
   });
   await Promise.all(flights);

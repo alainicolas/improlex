@@ -1,0 +1,50 @@
+{
+  "comment": "Bibliothèque de base des émoticônes (figée, embarquée dans l'app). L'ordre = emplacements réservés 0..35 sur la montre : ne pas le changer (les montres retéléchargeraient les images déplacées). Les thèmes sont regroupés dans la Régie par ordre d'apparition ; id = interne (banques, setups), name = affiché. Régénérer les PNG : python3 emoticones-base/make.py",
+  "images": [
+    {"id": "bien", "name": "Oui", "emoji": "👍", "theme": "Retours"},
+    {"id": "pas-ca", "name": "Non", "emoji": "👎", "theme": "Retours"},
+    {"id": "rire", "name": "Rire", "emoji": "😂", "theme": "Émotions"},
+    {"id": "joie", "name": "Joie", "emoji": "😁", "theme": "Émotions"},
+    {"id": "tristesse", "name": "Tristesse", "emoji": "😢", "theme": "Émotions"},
+    {"id": "desespoir", "name": "Désespoir", "emoji": "😭", "theme": "Émotions"},
+    {"id": "colere", "name": "Colère", "emoji": "😡", "theme": "Émotions"},
+    {"id": "peur", "name": "Peur", "emoji": "😱", "theme": "Émotions"},
+    {"id": "angoisse", "name": "Angoisse", "emoji": "😰", "theme": "Émotions"},
+    {"id": "surprise", "name": "Surprise", "emoji": "😮", "theme": "Émotions"},
+    {"id": "amour", "name": "Amour", "emoji": "😍", "theme": "Émotions"},
+    {"id": "seduction", "name": "Séduction", "emoji": "😏", "theme": "Émotions"},
+    {"id": "degout", "name": "Dégoût", "emoji": "🤢", "theme": "Émotions"},
+    {"id": "fatigue", "name": "Fatigue", "emoji": "😴", "theme": "Émotions"},
+    {"id": "gene", "name": "Gêne", "emoji": "😳", "theme": "Émotions"},
+    {"id": "doute", "name": "Doute", "emoji": "🤔", "theme": "Émotions"},
+    {"id": "fierte", "name": "Fierté", "emoji": "😤", "theme": "Émotions"},
+    {"id": "exasperation", "name": "Exaspération", "emoji": "🙄", "theme": "Émotions"},
+    {"id": "machiavelique", "name": "Machiavélique", "emoji": "😈", "theme": "Émotions"},
+    {"id": "emerveillement", "name": "Émerveillement", "emoji": "🤩", "theme": "Émotions"},
+    {"id": "soulagement", "name": "Soulagement", "emoji": "😌", "theme": "Émotions"},
+    {"id": "supplication", "name": "Supplication", "emoji": "🥺", "theme": "Émotions"},
+    {"id": "innocence", "name": "Innocence", "emoji": "😇", "theme": "Émotions"},
+    {"id": "mefiance", "name": "Méfiance", "emoji": "🤨", "theme": "Émotions"},
+    {"id": "reprends", "name": "Reprends", "emoji": "▶️", "theme": "Télécommande"},
+    {"id": "pause", "name": "Pause", "emoji": "⏸️", "theme": "Télécommande"},
+    {"id": "accelere", "name": "Accélère", "emoji": "⏩", "theme": "Télécommande"},
+    {"id": "rembobine", "name": "Rembobine", "emoji": "⏪", "theme": "Télécommande"},
+    {"id": "ralenti", "name": "Ralenti", "emoji": "🐢", "theme": "Télécommande"},
+    {"id": "rejoue", "name": "Rejoue", "emoji": "🔁", "theme": "Télécommande"},
+    {"id": "plus-fort", "name": "Plus fort", "emoji": "🔊", "theme": "Télécommande"},
+    {"id": "chuchote", "name": "Chuchoté", "emoji": "🤫", "theme": "Télécommande"},
+    {"id": "chante", "name": "Chanté", "emoji": "🎵", "theme": "Télécommande"},
+    {"id": "sans-parole", "name": "Sans parole", "emoji": "🤐", "theme": "Télécommande"},
+    {"id": "bientot-fini", "name": "Temps", "emoji": "⏱️", "theme": "Retours"},
+    {"id": "entree-sortie", "name": "Entrée / sortie", "emoji": "🚪", "theme": "Retours"}
+  ],
+  "bank": {
+    "name": "Base",
+    "items": [
+      "bien", "pas-ca", "bientot-fini", "plus-fort", "chuchote", "chante",
+      "rire", "tristesse", "colere", "peur", "surprise", "amour",
+      "degout", "fatigue", "gene", "fierte", "seduction", "mefiance",
+      "reprends", "pause", "accelere", "rembobine", "ralenti", "rejoue"
+    ]
+  }
+}

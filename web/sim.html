@@ -19,6 +19,8 @@ input,select,button{font:inherit;background:#2a313b;color:var(--fg);border:1px s
 .msg{position:absolute;left:6px;top:22px;color:#fff;--cw:19px;--ch:27px;--fs:29px}
 .status{position:absolute;top:2px;left:6px;right:6px;display:flex;justify-content:space-between;font:11px Arial;color:#666}
 .idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 64px Arial;color:#333}
+/* émoticône : plein écran 240 x 240, comme sur la montre */
+.emo{position:absolute;inset:0;width:240px;height:240px;display:none;background:#000}
 .lbl{font-size:12px;color:var(--mut)}
 </style></head><body>
 <div class="bar">
@@ -38,22 +40,24 @@ function beep() { if (!document.getElementById('snd').checked) return; const o =
 const sims = [];
 function makeWatch(id) {
   const el = document.createElement('div'); el.className = 'watch';
-  el.innerHTML = `<div class="case"><div class="screenWrap"><div class="screen"><div class="status"><span class="wifi">⦿ …</span><span class="bat"></span></div><div class="idle">${id}</div><div class="msg tgrid"></div></div></div></div><div class="lbl">Montre ${id}</div>`;
+  el.innerHTML = `<div class="case"><div class="screenWrap"><div class="screen"><div class="status"><span class="wifi">⦿ …</span><span class="bat"></span></div><div class="idle">${id}</div><div class="msg tgrid"></div><img class="emo" alt=""></div></div></div><div class="lbl">Montre ${id}</div>`;
   document.getElementById('watches').appendChild(el);
   let battery = 60 + Math.floor(Math.random() * 40);
   const msgEl = el.querySelector('.msg'), idle = el.querySelector('.idle'), wifi = el.querySelector('.wifi'), batEl = el.querySelector('.bat');
   batEl.textContent = battery + '%';
   const sock = connectWS('watch', m => {
-    if (m.type === 'msg') {
-      // vibration (simulée) puis affichage, puis accusé de réception
+    if (m.type === 'msg' || m.type === 'img') {
+      // vibration (simulée) puis affichage, puis accusé de réception. Le simulateur a toutes les émoticônes.
       el.querySelector('.case').classList.remove('buzz'); void el.offsetWidth; el.querySelector('.case').classList.add('buzz'); beep();
-      setTimeout(() => { show(m.text); sock.send({ type: 'ack', msgId: m.msgId }) }, 400);
+      setTimeout(() => { m.type === 'img' ? showEmo(m.key) : show(m.text); sock.send({ type: 'ack', msgId: m.msgId }) }, 400);
     }
     if (m.type === 'clear') show('');
   }, on => { wifi.textContent = on ? '⦿ ok' : '⦿ …'; wifi.style.color = on ? '#3ecf8e' : '#f2555a' });
   sock.onopen = () => sock.send({ type: 'hello', id, battery, sim: true });
   const hb = setInterval(() => { if (Math.random() < .1) battery = Math.max(0, battery - 1); batEl.textContent = battery + '%'; sock.send({ type: 'hb', battery }) }, 10000);
-  function show(t) { renderGrid(msgEl, t); idle.style.display = t ? 'none' : 'flex' }
+  const emoEl = el.querySelector('.emo');
+  function show(t) { emoEl.style.display = 'none'; renderGrid(msgEl, t); idle.style.display = t ? 'none' : 'flex' }
+  function showEmo(key) { renderGrid(msgEl, ''); idle.style.display = 'none'; emoEl.src = '/emo/' + key + '.png'; emoEl.style.display = 'block' }
   return { el, close() { clearInterval(hb); sock.onclose = null } };
 }
 function setScale() {

@@ -46,6 +46,15 @@ Logs pour diagnostiquer (câble branché) : `pio run -e twatch-debug -t upload &
 - Au repos : le numéro de la montre en gris. En haut : numéro, pastille verte/rouge (serveur), batterie.
 - Message : **3 vibrations** (0,4 s chacune, intensité 50 % : bien senties, peu audibles ; réglables dans `config.h`), puis le texte dans la plus grande police qui tient (accents OK).
   Pleine luminosité 30 s, puis réduite. **Écran éteint après 2 min** sans message ni appui (économie de batterie) : il se rallume à l’arrivée d’un message ou avec la couronne, sur le dernier message.
+- Émoticône : mêmes vibrations, puis l'image en **plein écran** (sans la barre du haut). Si la montre n'a pas l'image : rien ne se passe (la Régie affiche « ✗ absente »).
+- Écran d'info : la ligne **Banque** donne la banque active et les images présentes (ex. « Base 24/24 », « ... » pendant un téléchargement).
+
+## Émoticônes dans la montre (firmware 0.4.0)
+Zone `ffat` de la flash (9,9 Mo), séparée du firmware et des réglages : 64 Ko réservés (Wi-Fi de l'installation USB), puis 86 emplacements de 116 Ko
+(36 pour les images de base, 50 pour les importées). L'en-tête d'un emplacement est écrit en dernier, après vérification de l'empreinte :
+une coupure pendant un téléchargement laisse un emplacement vide, jamais une image abîmée. Le téléchargement avance par morceaux de 4 Ko dans `loop()`,
+les messages restent prioritaires. Premier remplissage des 36 images de base : environ 1 minute par montre.
 
 ## À valider sur la vraie montre
 Orientation de l'écran (`setRotation`), force/forme de la vibration (`buzzMessage`), lisibilité, autonomie.
+Émoticônes (0.4.0) : couleurs justes (ordre des octets RGB565, inversion de l'écran), durée du premier téléchargement, message reçu pendant un téléchargement.

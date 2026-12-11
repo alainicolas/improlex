@@ -31,12 +31,27 @@ dans `improlex-config.json` et reste valable après une relance. Oublié : lance
 tout ce qui ne sert pas pendant le spectacle (réglages, ✎, setups, liens) ; l'historique se replie à part.
 
 ## Protocole (JSON sur WebSocket `/ws?role=watch|admin|public`)
-- montre → serveur : `{type:"hello",id,battery}` · `{type:"hb",battery}` · `{type:"ack",msgId}`
-- serveur → montre : `{type:"msg",msgId,text}` (96 caractères max, affichés sur une grille fixe de 12 × 8) · `{type:"clear"}`
-- admin → serveur : `{type:"send",targets:[1,3]|"all",text}` · `{type:"clear",targets}` · `{type:"rename",id,name,musician}` · `{type:"display",count,title,margin,shortcuts}` ; photo : `POST|DELETE /api/photo?id=N` ; setups : `/api/setups`
+- montre → serveur : `{type:"hello",id,battery,emoCap}` · `{type:"hb",battery}` · `{type:"ack",msgId}` · `{type:"nack",msgId}` (émoticône absente) · `{type:"emo-state",base,imp,done,total,err}`
+- serveur → montre : `{type:"msg",msgId,text}` (96 caractères max, affichés sur une grille fixe de 12 × 8) · `{type:"img",msgId,key}` · `{type:"clear"}` · `{type:"emo-sync",bank,base,keys}` · `{type:"emo-wipe"}`
+- admin → serveur : `{type:"send",targets:[1,3]|"all",text}` ou `{type:"send",targets,emo:id}` · `{type:"clear",targets}` · `{type:"rename",id,name,musician}` · `{type:"display",count,title,margin,shortcuts,emoOn}` · `{type:"emo-wipe",targets}` ; photo : `POST|DELETE /api/photo?id=N` ; setups : `/api/setups` ; émoticônes : `/api/emo`
 - serveur → admin/public : `state`, `message`, `ack`, `cleared`
 
 Un message non confirmé est renvoyé automatiquement quand la montre se reconnecte.
+
+## Émoticônes
+Images 240 × 240 en couleur, envoyées à la place du texte : bouton **Émoticônes** à côté du message → grille de la banque active →
+l'image prend la place du texte → Entrée ou Envoyer. Jamais d'image et de texte ensemble, pas d'animation.
+- **Bibliothèque** : les 36 émoticônes de base, figées et embarquées dans l'app (`emoticones-base/`, dessins [Noto Emoji](https://github.com/googlefonts/noto-emoji),
+  licence SIL OFL 1.1, voir `emoticones-base/LICENSE-noto-emoji.txt` ; liste et banque « Base » dans `base.json`, PNG régénérés par `make.py`),
+  plus les images importées depuis Réglages › Émoticônes (recadrées en 240 × 240 par le navigateur, rangées dans `emoticones/` à côté de l'exécutable).
+- **Banques** : groupes de 36 cases au plus (6 par rangée, cases vides permises), indépendants des setups. « Base » (24) est figée ; on la duplique.
+  Une seule banque active, pour la Régie et toutes les montres. Option Réglages › Régie › Émoticônes : masque le bouton.
+- **Montre** : 36 emplacements réservés aux images de base + 50 pour les images importées, dans la zone `ffat` de la flash (inutilisée par ailleurs).
+  Chaque image y est repérée par sa clé (16 premiers caractères hexadécimaux du SHA-256 de l'image RGB565). À la connexion et à chaque changement, le serveur envoie
+  `emo-sync` ; la montre télécharge ce qui lui manque (`GET /emo/<clé>.bin`, 115 200 octets, en tâche de fond) et vérifie l'empreinte avant de rendre l'image visible.
+  Pendant le spectacle, seule la clé circule. **Une montre qui n'a pas l'image n'affiche rien** (ni vibration) : la Régie marque « ✗ absente ».
+  La page public, elle, affiche toujours l'image.
+- Réglages › Montres : colonne Émoticônes (banque, présentes/total, imports utilisés sur 50) et « Vider les imports ». Firmware 0.4.0 minimum.
 
 ## Animation de la page public (options dans l'admin, sous le message)
 - **Animation public** (activée par défaut) : à chaque envoi, le message apparaît en grand au centre avec les photos des destinataires (durée selon la longueur : 2,5 s + 0,45 s par mot, de 3,5 à 12 s), puis vole vers leurs cases et s’y pose. Chaque message a sa couleur (palette de 8 qui tourne). La case est allumée à cette couleur pendant 20 s, puis en garde un contour atténué jusqu’à 1 min, puis repasse au gris (ou dès « Effacer l’écran »). Les envois rapprochés passent en file, et la révélation est raccourcie quand il y a du retard.

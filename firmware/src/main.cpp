@@ -1,5 +1,6 @@
 // Improlex — firmware LilyGO T-Watch S3
 // Reçoit des messages du serveur (WebSocket), vibre, affiche le texte en très gros, confirme la réception.
+// Émoticônes : images 240 x 240 gardées dans la montre (voir « Émoticônes » plus bas), affichées en plein écran.
 //
 // Écran : s'éteint après 2 min sans message ni appui ; se rallume à l'arrivée d'un message ou avec la couronne.
 // Couronne (bouton latéral) :
@@ -21,10 +22,11 @@
 #include <SensorDRV2605.hpp>
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
+#include <mbedtls/sha256.h>
 #include "config.h"
 #include "battery_cal.h"
 #include "logo.h"
-#define LOGO_BOTTOM 16
+#define LOGO_BOTTOM 10
 
 #ifdef SW_DEBUG
 #define LOG(...) Serial.printf(__VA_ARGS__)
@@ -184,6 +186,68 @@ int batteryPercent() {
   return (p < 0 || p > 100) ? -1 : p;
 }
 
+// ---------- Émoticônes : stockage ----------
+// Zone « ffat » de la mémoire flash (9,9 Mo, inutilisée par ailleurs ; séparée du firmware et des réglages) :
+//   - 64 Ko réservés au début : bloc Wi-Fi écrit par l'installation USB (voir applyInstallConfig) ;
+//   - puis 86 emplacements de 29 secteurs : 36 pour les émoticônes de base (emplacement i = image de base i,
+//     jamais effacés), 50 pour les images importées (cache : la plus ancienne hors banque active est remplacée).
+// Emplacement = en-tête de 64 octets + image 240 x 240 en RGB565 (octet fort en premier, format du sprite).
+// L'en-tête est écrit EN DERNIER, après vérification de l'empreinte : une image incomplète n'est jamais affichée.
+#define EMO_OFF      0x10000
+#define EMO_SECTOR   4096
+#define EMO_SLOT     (29 * EMO_SECTOR)
+#define EMO_HDR      64
+#define EMO_PIX      (240 * 240 * 2)
+#define EMO_BASE     36
+#define EMO_IMP      50
+#define EMO_SLOTS    (EMO_BASE + EMO_IMP)
+#define EMO_KEYLEN   16
+static_assert(EMO_HDR + EMO_PIX <= EMO_SLOT, "emplacement trop petit");
+struct EmoHdr { char magic[4]; uint8_t ver, pad[3]; char key[EMO_KEYLEN]; uint32_t seq; uint8_t rsv[36]; };
+static_assert(sizeof(EmoHdr) == EMO_HDR, "en-tête de 64 octets");
+
+const esp_partition_t* emoPart = nullptr;
+char emoKey[EMO_SLOTS][EMO_KEYLEN + 1];  // clé de l'image de chaque emplacement ("" = vide)
+uint32_t emoSeq[EMO_SLOTS], emoSeqMax = 0;
+int curEmo = -1;                         // emplacement affiché (-1 : texte)
+static uint8_t emoBuf[EMO_SECTOR];       // tampon en RAM interne (lecture / écriture flash)
+
+size_t emoAddr(int slot) { return EMO_OFF + (size_t)slot * EMO_SLOT; }
+bool isKey(const char* k) {
+  if (strlen(k) != EMO_KEYLEN) return false;
+  for (int i = 0; i < EMO_KEYLEN; i++) if (!isxdigit((uint8_t)k[i]) || isupper((uint8_t)k[i])) return false;
+  return true;
+}
+void emoInit() {
+  const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, NULL);
+  if (!p || p->size < EMO_OFF + (size_t)EMO_SLOTS * EMO_SLOT) { LOG("Émoticônes : zone absente ou trop petite\n"); return; }
+  emoPart = p;
+  for (int i = 0; i < EMO_SLOTS; i++) {
+    EmoHdr h; emoKey[i][0] = 0; emoSeq[i] = 0;
+    if (esp_partition_read(p, emoAddr(i), &h, sizeof h) != ESP_OK) continue;
+    if (memcmp(h.magic, "SWEM", 4) || h.ver != 1) continue;
+    memcpy(emoKey[i], h.key, EMO_KEYLEN); emoKey[i][EMO_KEYLEN] = 0;
+    if (!isKey(emoKey[i])) { emoKey[i][0] = 0; continue; }
+    emoSeq[i] = h.seq; emoSeqMax = max(emoSeqMax, h.seq);
+  }
+}
+int emoFind(const char* key) {
+  if (!emoPart || !isKey(key)) return -1;
+  for (int i = 0; i < EMO_SLOTS; i++) if (!strcmp(emoKey[i], key)) return i;
+  return -1;
+}
+// Copie l'image de l'emplacement dans le sprite (plein écran)
+bool drawEmo(int slot) {
+  uint8_t* px = (uint8_t*)frame.getPointer();
+  if (!emoPart || !px || !emoKey[slot][0]) return false;
+  for (size_t off = 0; off < EMO_PIX; off += EMO_SECTOR) {
+    size_t n = min((size_t)EMO_SECTOR, (size_t)EMO_PIX - off);
+    if (esp_partition_read(emoPart, emoAddr(slot) + EMO_HDR + off, emoBuf, n) != ESP_OK) return false;
+    memcpy(px + off, emoBuf, n);
+  }
+  return true;
+}
+
 // ---------- Affichage ----------
 // Découpe en lignes de COLS caractères max (UTF-8 : on compte les caractères, pas les octets).
 std::vector<std::vector<String>> wrapGrid(const String& txt) {
@@ -255,12 +319,13 @@ void drawMessage() {
   }
 }
 
+String emoInfo();
 void drawInfo() {
   u8f.setFont(u8g2_font_helvB14_tf);
-  int y = 46;
+  int y = 40;
   auto row = [&](const String& k, const String& v, uint16_t col) {
     u8f.setForegroundColor(C_MUT); u8f.setCursor(MARGIN + 4, y); u8f.print(k);
-    u8f.setForegroundColor(col); u8f.setCursor(100, y); u8f.print(v); y += 30;
+    u8f.setForegroundColor(col); u8f.setCursor(100, y); u8f.print(v); y += 26;
   };
   row("Montre", String(watchId), C_ACC);
   row("Wi-Fi", WiFi.isConnected() ? WiFi.localIP().toString() : String(hasWifi() ? "..." : "aucun"), WiFi.isConnected() ? C_OK : C_BAD);
@@ -272,8 +337,12 @@ void drawInfo() {
   if (pmu.isCharging()) bat += " +";
   if (!batCalOk) bat += " !";
   row("Batterie", bat, C_TXT);
+  // Émoticônes : banque active et images présentes (nom raccourci pour tenir dans la largeur)
+  String bank = emoInfo();
+  while (bank.length() > 3 && u8f.getUTF8Width(bank.c_str()) > W - 100 - MARGIN) bank = bank.substring(0, bank.length() - 3) + "..";
+  row("Banque", bank, C_TXT);
   row("Version", FW_VERSION, C_MUT);
-  // Logo centré sous la version, décollé du bas de l'écran (LOGO_BOTTOM px de marge ; les lignes de texte finissent vers y=166)
+  // Logo centré sous la version, décollé du bas de l'écran (LOGO_BOTTOM px de marge ; les lignes de texte finissent vers y=174)
   frame.setSwapBytes(true);   // LOGO est en RGB565 standard
   frame.pushImage((W - LOGO_W) / 2, H - LOGO_H - LOGO_BOTTOM, LOGO_W, LOGO_H, LOGO);
   frame.setSwapBytes(false);
@@ -302,6 +371,7 @@ void render() {
   u8f.setFontMode(1);
   if (menuMode) drawMenu();
   else if (millis() < infoUntil) drawInfo();
+  else if (curEmo >= 0 && drawEmo(curEmo)) {}  // émoticône : plein écran, sans barre du haut
   else { drawTopBar(); drawMessage(); }
   frame.pushSprite(0, 0);
   lastDraw = millis();
@@ -319,6 +389,7 @@ void sendHello() {
   d["slot"] = WiFi.isConnected() ? wifiSlot : -1;
   d["rssi"] = WiFi.RSSI();
   d["lum"] = lumPct;
+  d["emoCap"] = emoPart != nullptr;  // le serveur répond par la liste des émoticônes à avoir (emo-sync)
   wsSend(d);
 }
 bool otaRequested = false, otaRunning = false;
@@ -384,6 +455,145 @@ void wifiTick() {
   if (millis() - wifiTryAt > WIFI_TRY_MS) wifiTryNext();
 }
 
+// ---------- Émoticônes : téléchargement ----------
+// Le serveur envoie {type:"emo-sync", bank, base:[36 clés], keys:[clés de la banque active]} à la connexion et à
+// chaque changement. La montre télécharge ce qui lui manque (GET /emo/<clé>.bin), une image après l'autre, par petits
+// morceaux dans loop() : les messages restent prioritaires (au pire quelques dizaines de ms de retard).
+// Elle renvoie {type:"emo-state", base, imp, done, total, err} après chaque image.
+String emoBank = "";                 // banque active (écran d'info)
+String wantBase[EMO_BASE];           // clés attendues dans les emplacements de base
+std::vector<String> wantKeys;        // clés de la banque active
+struct EmoJob { int slot; String key; uint8_t tries; };
+std::vector<EmoJob> emoJobs;
+size_t emoJobIdx = 0;
+int emoDone = 0, emoTotal = 0;
+String emoErr = "";
+enum { DL_IDLE, DL_HEAD, DL_BODY } dlState = DL_IDLE;
+WiFiClient dlCli;
+uint32_t dlPos = 0, dlErased = 0, dlAt = 0, dlRetryAt = 0;
+String dlHead;
+mbedtls_sha256_context dlSha;
+
+int emoHave() { int n = 0; for (auto& k : wantKeys) if (emoFind(k.c_str()) >= 0) n++; return n; }
+String emoInfo() {
+  if (!emoPart) return "-";
+  if (emoBank.isEmpty()) return "?";
+  String s = emoBank + " " + String(emoHave()) + "/" + String(wantKeys.size());
+  if (emoJobIdx < emoJobs.size()) s += " ...";
+  return s;
+}
+void emoSendState() {
+  if (!emoPart || !wsConnected) return;
+  JsonDocument d; d["type"] = "emo-state";
+  JsonArray b = d["base"].to<JsonArray>(), im = d["imp"].to<JsonArray>();
+  for (int i = 0; i < EMO_BASE; i++) b.add(emoKey[i]);
+  for (int i = EMO_BASE; i < EMO_SLOTS; i++) im.add(emoKey[i]);
+  d["done"] = emoDone; d["total"] = emoTotal;
+  if (emoErr.length()) d["err"] = emoErr;
+  wsSend(d);
+}
+void dlStop() { if (dlState != DL_IDLE) { dlCli.stop(); mbedtls_sha256_free(&dlSha); } dlState = DL_IDLE; }
+// Efface le début d'un emplacement : son en-tête disparaît, l'image n'existe plus
+void emoForget(int slot) {
+  if (slot == curEmo) { curEmo = -1; if (!screenOff) render(); }
+  esp_partition_erase_range(emoPart, emoAddr(slot), EMO_SECTOR);
+  emoKey[slot][0] = 0; emoSeq[slot] = 0;
+}
+// Liste des téléchargements : images de base qui diffèrent, images de la banque active absentes
+void emoPlan() {
+  dlStop();
+  emoJobs.clear(); emoJobIdx = 0; emoDone = 0; emoErr = "";
+  if (!emoPart) return;
+  for (int i = 0; i < EMO_BASE; i++)
+    if (isKey(wantBase[i].c_str()) && strcmp(emoKey[i], wantBase[i].c_str())) emoJobs.push_back({i, wantBase[i], 0});
+  bool keep[EMO_SLOTS] = {false};
+  for (auto& k : wantKeys) { int s = emoFind(k.c_str()); if (s >= EMO_BASE) keep[s] = true; }
+  if (curEmo >= EMO_BASE) keep[curEmo] = true;   // jamais l'image affichée en ce moment
+  for (auto& k : wantKeys) {
+    if (!isKey(k.c_str()) || emoFind(k.c_str()) >= 0) continue;
+    bool dup = false;
+    for (auto& j : emoJobs) if (j.key == k) dup = true;
+    if (dup) continue;
+    int v = -1;   // emplacement libre, sinon le plus ancien hors banque active
+    for (int s = EMO_BASE; s < EMO_SLOTS; s++) {
+      if (keep[s]) continue;
+      if (!emoKey[s][0]) { v = s; break; }
+      if (v < 0 || emoSeq[s] < emoSeq[v]) v = s;
+    }
+    if (v < 0) break;
+    keep[v] = true;
+    emoJobs.push_back({v, k, 0});
+  }
+  emoTotal = emoJobs.size();
+  LOG("Émoticônes : %d à télécharger\n", emoTotal);
+}
+void dlFail(const char* why) {
+  LOG("Émoticônes : échec %s\n", why);
+  dlStop();
+  EmoJob& j = emoJobs[emoJobIdx];
+  if (++j.tries >= 3) { emoErr = why; emoJobIdx++; emoSendState(); }   // abandonnée jusqu'au prochain emo-sync
+  dlRetryAt = millis() + 2000;
+}
+void emoTick() {
+  if (!emoPart || emoJobIdx >= emoJobs.size()) return;
+  EmoJob& j = emoJobs[emoJobIdx];
+  if (dlState == DL_IDLE) {
+    if ((int32_t)(millis() - dlRetryAt) < 0) return;
+    emoForget(j.slot);
+    dlErased = EMO_SECTOR; dlPos = 0; dlHead = "";
+    if (!dlCli.connect(serverHost.c_str(), serverPort, 3000)) { dlFail("serveur injoignable"); return; }
+    dlCli.printf("GET /emo/%s.bin HTTP/1.0\r\nHost: %s\r\n\r\n", j.key.c_str(), serverHost.c_str());
+    mbedtls_sha256_init(&dlSha); mbedtls_sha256_starts_ret(&dlSha, 0);
+    dlState = DL_HEAD; dlAt = millis();
+    return;
+  }
+  if (millis() - dlAt > 10000) { dlFail("delai depasse"); return; }
+  if (dlState == DL_HEAD) {
+    while (dlCli.available()) {
+      dlHead += (char)dlCli.read(); dlAt = millis();
+      if (dlHead.endsWith("\r\n\r\n")) {
+        int sp = dlHead.indexOf(' ');
+        if (sp < 0 || dlHead.substring(sp + 1, sp + 4) != "200") { dlFail("image refusee par le serveur"); return; }
+        dlState = DL_BODY; return;
+      }
+      if (dlHead.length() > 1024) { dlFail("reponse invalide"); return; }
+    }
+    if (!dlCli.connected()) dlFail("connexion coupee");
+    return;
+  }
+  // Corps : un morceau (4 Ko max) par passage dans loop(), secteurs effacés au fur et à mesure
+  int n = dlCli.available();
+  if (n <= 0) { if (!dlCli.connected()) dlFail("connexion coupee"); return; }
+  n = dlCli.read(emoBuf, min((size_t)n, min((size_t)EMO_SECTOR, (size_t)(EMO_PIX - dlPos))));
+  if (n <= 0) return;
+  dlAt = millis();
+  size_t base = emoAddr(j.slot), end = EMO_HDR + dlPos + n;
+  while (dlErased < end) { esp_partition_erase_range(emoPart, base + dlErased, EMO_SECTOR); dlErased += EMO_SECTOR; }
+  if (esp_partition_write(emoPart, base + EMO_HDR + dlPos, emoBuf, n) != ESP_OK) { dlFail("ecriture flash"); return; }
+  mbedtls_sha256_update_ret(&dlSha, emoBuf, n);
+  dlPos += n;
+  if (dlPos < EMO_PIX) return;
+  // Image complète : l'empreinte doit correspondre à la clé, puis l'en-tête est écrit (l'image devient visible)
+  uint8_t sum[32]; mbedtls_sha256_finish_ret(&dlSha, sum);
+  char hex[EMO_KEYLEN + 1];
+  for (int i = 0; i < EMO_KEYLEN / 2; i++) sprintf(hex + 2 * i, "%02x", sum[i]);
+  if (strcmp(hex, j.key.c_str())) { dlFail("image abimee"); return; }
+  dlStop();
+  EmoHdr h = {}; memcpy(h.magic, "SWEM", 4); h.ver = 1; memcpy(h.key, hex, EMO_KEYLEN); h.seq = ++emoSeqMax;
+  if (esp_partition_write(emoPart, base, &h, sizeof h) != ESP_OK) { dlFail("ecriture flash"); return; }
+  strcpy(emoKey[j.slot], hex); emoSeq[j.slot] = h.seq;
+  emoDone++; emoJobIdx++;
+  emoSendState();
+  if (millis() < infoUntil) render();   // écran d'info : compteur à jour
+}
+// Régie › Réglages › Vider les imports : efface les images importées, puis retélécharge celles de la banque active
+void emoWipe() {
+  dlStop();
+  for (int s = EMO_BASE; s < EMO_SLOTS; s++) if (emoKey[s][0]) emoForget(s);
+  emoPlan();
+  emoSendState();
+}
+
 // ---------- Mise à jour sans fil ----------
 void drawCentered(const char* l1, const String& l2, uint16_t col) {
   frame.fillSprite(C_BG);
@@ -399,6 +609,7 @@ void doOta() {
   if (!pmu.isVbusIn() && b < 50) { sendOta("refused", -1, "batterie " + String(b) + "% (50% minimum ou câble USB)"); return; }
   // Lancée depuis loop() (jamais depuis le callback WebSocket) ; moteur coupé avant de bloquer
   otaRunning = true;
+  dlStop();
   motor(false); buzzStep = -1;
   sendOta("start");
   screenWake(); setBrightness(BRIGHT_FULL);
@@ -431,8 +642,9 @@ void doOta() {
 void onWs(WStype_t type, uint8_t* payload, size_t len) {
   switch (type) {
     case WStype_CONNECTED:
-      wsConnected = true; LOG("WS connecté\n"); sendHello(); render(); break;
+      wsConnected = true; LOG("WS connecté\n"); sendHello(); emoSendState(); render(); break;
     case WStype_DISCONNECTED:
+      dlStop();   // reprise à la reconnexion (le serveur renvoie emo-sync)
       if (wsConnected) { wsConnected = false; LOG("WS déconnecté\n"); render(); } break;
     case WStype_TEXT: {
       JsonDocument d;
@@ -443,11 +655,34 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
         buzzMessage();
         curText = String(d["text"] | "");
         curText.trim();
+        curEmo = -1;
         msgAt = millis(); infoUntil = 0;
         screenWake();
         setBrightness(BRIGHT_FULL);
         render();
         JsonDocument a; a["type"] = "ack"; a["msgId"] = d["msgId"]; wsSend(a);
+      } else if (!strcmp(t, "img")) {
+        // Émoticône : affichée seulement si elle est dans la montre ; sinon rien (ni vibration ni affichage)
+        int slot = emoFind(d["key"] | "");
+        JsonDocument a; a["msgId"] = d["msgId"];
+        if (slot < 0) { a["type"] = "nack"; wsSend(a); return; }
+        buzzMessage();
+        curEmo = slot; curText = "";
+        msgAt = millis(); infoUntil = 0;
+        screenWake();
+        setBrightness(BRIGHT_FULL);
+        render();
+        a["type"] = "ack"; wsSend(a);
+      } else if (!strcmp(t, "emo-sync")) {
+        emoBank = String(d["bank"] | "");
+        JsonArray b = d["base"], k = d["keys"];
+        for (int i = 0; i < EMO_BASE; i++) wantBase[i] = i < (int)b.size() ? String(b[i] | "") : String();
+        wantKeys.clear();
+        for (JsonVariant v : k) if (wantKeys.size() < 36) wantKeys.push_back(String(v | ""));
+        emoPlan();
+        emoSendState();
+      } else if (!strcmp(t, "emo-wipe")) {
+        emoWipe();
       } else if (!strcmp(t, "wifi")) {
         // {slot 0..2, ssid, pass} ; ssid vide = effacer. Jamais le réseau utilisé en ce moment.
         int i = d["slot"] | -1;
@@ -466,7 +701,7 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
       } else if (!strcmp(t, "ota")) {
         otaRequested = true;   // exécutée par loop()
       } else if (!strcmp(t, "clear")) {
-        curText = ""; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
+        curText = ""; curEmo = -1; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
       }
       break;
     }
@@ -570,6 +805,7 @@ void setup() {
   watchId = constrain(prefs.getInt("id", 1), 1, MAX_WATCHES);
   lumPct = constrain(prefs.getInt("lum", 100), 10, 100);
   applyInstallConfig();
+  emoInit();
   loadWifi();
   render();
 
@@ -588,6 +824,7 @@ void loop() {
   if (otaRequested) { otaRequested = false; doOta(); }
   discover();
   if (wsStarted) ws.loop();
+  if (wsConnected && !otaRunning) emoTick();   // téléchargement des émoticônes, par petits morceaux
 
   uint32_t now = millis();
   if (wsConnected && now - lastBeat > HEARTBEAT_MS) {
@@ -599,7 +836,7 @@ void loop() {
   }
   // Luminosité : pleine après un message, puis réduite (le texte reste visible), puis écran éteint
   if (!screenOff && !menuMode && now - lastActivity > SCREEN_OFF_MS) screenSleep();
-  if (!screenOff && !menuMode && msgAt && now - msgAt > FULL_MS) setBrightness(curText.isEmpty() ? BRIGHT_IDLE : BRIGHT_DIM);
+  if (!screenOff && !menuMode && msgAt && now - msgAt > FULL_MS) setBrightness(curText.isEmpty() && curEmo < 0 ? BRIGHT_IDLE : BRIGHT_DIM);
   // Rafraîchit la barre (batterie, état) et la sortie de l'écran info
   if (!screenOff && now - lastDraw > 15000) render();
   // Menu numéro : sans appui pendant MENU_TIMEOUT_MS, on quitte sans rien changer
