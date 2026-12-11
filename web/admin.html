@@ -66,7 +66,10 @@ body.show .w .edit{display:none}
 .compose{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 textarea{width:100%;background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px;font:22px/1.3 system-ui,sans-serif;resize:none;height:90px}
 .row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.row .sp{flex:1}.cnt{color:var(--mut);font-size:13px}.cnt.over{color:var(--bad)}
-.to{color:var(--mut);font-size:14px;margin-bottom:8px}.to b{color:var(--fg)}
+.to{color:var(--mut);font-size:14px;margin-bottom:8px}
+#help{flex:0 1 auto;min-width:0;line-height:1.35}  /* aide clavier : à gauche, sur la ligne d'Envoyer (passe sur 2 lignes si la place manque) */
+.compose .row .opt{flex:none;white-space:nowrap}  /* les options ne se coupent pas : c'est l'aide qui passe à la ligne */
+.cnt:empty{display:none}.to b{color:var(--fg)}
 aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:calc(100vh - 100px);overflow:auto;position:sticky;top:20px}
 aside .ah{display:flex;align-items:center;margin-bottom:10px}
 aside h2{font-size:13px;margin:0;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em;flex:1}
@@ -221,6 +224,8 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
   #settings{padding:14px 10px 40px}
   .card{padding:14px}
   #settings table{display:block;overflow-x:auto}
+  #settings .opt{flex-wrap:wrap;row-gap:0}  /* l'explication passe sous l'option au lieu de l'écraser */
+  #settings .opt .hint{flex-basis:100%;padding-left:29px}
   input[type=text],input[type=password],select{font-size:16px}  /* iPhone : pas de zoom automatique */
   dialog{max-width:calc(100vw - 16px)}
   #bkGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -261,11 +266,10 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
       <button id="emoBtn" class="emobtn" title="Envoyer une émoticône à la place du texte"><span class="ic" id="emoIc"></span>Émoticônes</button>
       <div id="emoGrid" hidden></div>
     </div>
-    <div class="row" style="flex-wrap:nowrap"><span class="cnt" id="cnt"></span><span class="sp"></span>
+    <div class="row" style="flex-wrap:nowrap"><span class="cnt" id="cnt"></span><span class="hint noshow" id="help"></span><span class="sp"></span>
       <label class="opt noshow" title="Le message apparaît en grand sur l'écran public, puis vole vers les cases des destinataires"><input type="checkbox" id="optAnim"> Animation public</label>
       <label class="opt noshow" id="optRevealL" title="La montre reçoit le message seulement quand il atterrit sur l'écran public"><input type="checkbox" id="optReveal"> Révélation public <span class="hint">(montre retardée)</span></label>
       <button class="primary" id="send" disabled>Envoyer</button></div>
-    <div class="hint noshow" id="help" style="margin-top:8px"></div>
   </div>
 </section>
 <aside><div class="ah"><h2>Historique</h2><button class="icon" id="histHide" title="Replier l'historique">⟩</button></div><div id="hist"></div></aside>
@@ -280,15 +284,15 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 
   <div class="card">
     <h3>Montres</h3>
-    <div class="row" style="margin-top:8px"><span>Montres affichées</span><div id="countRow"></div><span class="hint">dans la Régie et sur la page public, musiciens compris</span></div>
-    <div class="hint" style="margin-top:14px">Coche les montres à régler. Tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
-    <table><thead><tr><th><input type="checkbox" id="cAll" title="Toutes"></th><th>N°</th><th>Nom</th><th>État</th><th>Batterie</th><th>Firmware</th><th>Émoticônes</th><th>Wi-Fi utilisé</th><th>Signal</th><th>Lum.</th><th>Réseaux mémorisés</th></tr></thead><tbody id="cRows"></tbody></table>
-    <div class="sub"><b>Wi-Fi</b> <span class="hint">3 réseaux mémorisés ; la montre prend celui qui est disponible. Le réseau utilisé en ce moment ne peut pas être modifié.</span>
+    <div class="row" style="margin-top:8px"><span>Montres affichées</span><div id="countRow"></div><span class="hint">Régie et page public, musiciens compris</span></div>
+    <div class="hint" style="margin-top:14px">Coche les montres à régler.</div>
+    <table><thead><tr><th><input type="checkbox" id="cAll" title="Toutes"></th><th>N°</th><th>Nom</th><th>État</th><th>Batterie</th><th>Firmware</th><th title="36 de base et 50 importées au maximum ; les plus anciennes sont remplacées quand il faut de la place">Émoticônes</th><th>Wi-Fi utilisé</th><th>Signal</th><th>Lum.</th><th>Réseaux mémorisés</th></tr></thead><tbody id="cRows"></tbody></table>
+    <div class="sub"><b>Wi-Fi</b> <span class="hint">3 réseaux par montre. Celui utilisé en ce moment ne peut pas être modifié.</span>
       <div class="row"><select id="wSlot"><option value="0">Réseau 1</option><option value="1">Réseau 2</option><option value="2">Réseau 3</option></select>
         <input type="text" id="wSsid" placeholder="Nom du réseau" maxlength="32">
         <span style="display:flex;min-width:220px"><input type="password" id="wPass" placeholder="Mot de passe" maxlength="63"></span>
         <button id="wSend">Envoyer</button><button id="wDel" class="danger">Effacer ce réseau</button></div></div>
-    <div class="sub"><b>Émoticônes</b> <span class="hint">Place dans la montre : 36 pour la base, 50 pour les images importées (les plus anciennes sont remplacées quand il faut de la place).</span>
+    <div class="sub"><b>Émoticônes</b>
       <div class="row"><button id="emoWipe" class="danger">Vider les imports</button><span class="hint">ceux de la banque active sont retéléchargés aussitôt</span></div></div>
     <div class="sub"><b>Luminosité</b>
       <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></div>
@@ -296,7 +300,7 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 
   <div class="card">
     <h3>Setups</h3>
-    <div class="hint">Un setup garde les noms, les photos, les musiciens, le nombre de montres affichées, le titre de la page public et la banque d'émoticônes active. Charger un setup les remplace.</div>
+    <div class="hint">Garde les noms, photos, musiciens, nombre de montres, titre public et banque d'émoticônes.</div>
     <div id="setupList"></div>
     <div class="row"><input type="text" id="setupName" placeholder="Nom (ex. Match du 12 décembre)" maxlength="60" style="flex:1;min-width:220px"><button id="setupSave" class="primary" style="font-size:15px;padding:9px 14px;white-space:nowrap">Enregistrer l'actuel</button></div>
     <div class="row"><button id="setupImport">Importer un fichier…</button><input type="file" id="setupFile" accept=".json,application/json" hidden><span id="setupMsg" class="msg hint"></span><span class="sp"></span>
@@ -305,37 +309,38 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 
   <div class="card">
     <h3>Simulateur</h3>
-    <div class="row" style="margin-top:6px"><button id="simBtn">Ouvrir le simulateur</button><span class="hint">des montres virtuelles, pour tester ou faire une démo sans matériel</span></div>
+    <div class="row" style="margin-top:6px"><button id="simBtn">Ouvrir le simulateur</button><span class="hint">montres virtuelles, pour tester sans matériel</span></div>
   </div>
 
   <div class="card">
-    <h3>Page public</h3><div class="hint">Appliqué tout de suite sur l'écran de la salle.</div>
+    <h3>Page public</h3>
     <div class="row"><span>Marges</span><input type="range" id="margin" min="0" max="15" step="1" value="0"><span id="marginV">0 %</span><span class="hint">si la TV ou le projecteur coupe les bords</span></div>
     <div class="row"><input type="text" id="title" placeholder="Titre en haut de l'écran (vide = aucun)" maxlength="80" style="flex:1;min-width:240px"><button id="titleSend">Appliquer</button></div>
   </div>
 
   <div class="card">
     <h3>Régie</h3>
-    <div class="row"><label class="opt"><input type="checkbox" id="optKeys"> Raccourcis clavier pour choisir les montres <span class="hint">(1–9, 10–14 en tapant les deux chiffres, 0 = toutes)</span></label></div>
+    <div class="row"><label class="opt"><input type="checkbox" id="optKeys"> Raccourcis clavier pour choisir les montres <span class="hint">(1–14, 0 = toutes)</span></label></div>
     <div class="row"><label class="opt"><input type="checkbox" id="optEmo"> Émoticônes <span class="hint">(bouton à côté du message)</span></label></div>
-    <div class="row"><label class="opt"><input type="checkbox" id="optMini"> Mini régie <span class="hint">(cases compactes : nom, état et petit aperçu de la montre, plus de montres à l'écran ; sur ce navigateur)</span></label></div>
-    <div class="row"><label class="opt"><input type="checkbox" id="optTop"> Message en haut <span class="hint">(zone de message au-dessus des montres, sur ce navigateur)</span></label></div>
-    <div class="row"><label class="opt"><input type="checkbox" id="optLight"> Thème clair <span class="hint">(sur ce navigateur ; la page public et le simulateur restent sombres)</span></label></div>
+    <div class="sub"><b>Sur ce navigateur</b>
+      <div class="row"><label class="opt"><input type="checkbox" id="optMini"> Mini régie <span class="hint">(cases compactes, plus de montres à l'écran)</span></label></div>
+      <div class="row"><label class="opt"><input type="checkbox" id="optTop"> Message en haut <span class="hint">(au-dessus des montres)</span></label></div>
+      <div class="row"><label class="opt"><input type="checkbox" id="optLight"> Thème clair <span class="hint">(la page public et le simulateur restent sombres)</span></label></div></div>
   </div>
 
   <div class="card">
     <h3>Banque d'émoticônes</h3>
-    <div class="hint">La banque active s'affiche dans la Régie (bouton Émoticônes) et ses images sont chargées dans les montres par le Wi-Fi. Les 36 émoticônes de base sont toujours dans les montres. Une montre qui n'a pas une image n'affiche rien.</div>
+    <div class="hint">Les émoticônes de la Régie, chargées dans les montres. Une montre sans l'image n'affiche rien.</div>
     <div class="row"><span>Banque active</span><select id="emoActive"></select></div>
     <details class="more" id="bankMore"><summary>Gérer les banques <span id="bankCount" class="hint"></span></summary>
-      <div class="row"><span class="hint">Jusqu'à 36 émoticônes par banque, 6 par rangée. « Base » est figée : duplique-la pour en faire une variante.</span><span class="sp"></span><button id="emoNew">Nouvelle banque</button></div>
+      <div class="row"><span class="hint">36 au maximum, 6 par rangée. « Base » est figée : duplique-la pour la modifier.</span><span class="sp"></span><button id="emoNew">Nouvelle banque</button></div>
       <div id="emoBanks" style="margin-top:6px"></div>
     </details>
   </div>
 
   <div class="card" id="emoCard">
     <h3>Bibliothèque d'émoticônes</h3>
-    <div class="hint">Les 36 de base (figées) et tes images. Importer : bouton ou glisser un fichier sur ce cadre.</div>
+    <div class="hint">Les 36 de base et tes images. Glisse une image sur ce cadre pour l'importer.</div>
     <details class="more" id="libMore"><summary>Voir la bibliothèque <span id="libCount" class="hint"></span></summary>
       <div class="row" style="margin-top:6px"><button id="emoImport">Importer une image…</button><input type="file" id="emoFile" accept="image/*" hidden></div>
       <div id="emoLib" class="emolib"></div>
@@ -343,7 +348,7 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
   </div>
 
   <div class="card">
-    <h3>Accès</h3><div class="hint">Mot de passe demandé pour la Régie, le simulateur et l'installation USB. Jamais pour la page public ni pour les montres. Il reste enregistré quand Improlex est relancé.</div>
+    <h3>Accès</h3><div class="hint">Pour la Régie, le simulateur et l'installation USB. Jamais pour la page public ni les montres.</div>
     <div class="row"><label class="opt"><input type="checkbox" id="pwOn"> Demander un mot de passe</label>
       <span style="display:flex;min-width:280px"><input type="password" id="pw" placeholder="Nouveau mot de passe (vide = inchangé)" autocomplete="new-password"></span>
       <button id="pwSave">Enregistrer</button><span id="pwMsg" class="msg hint"></span><span class="sp"></span><button id="logout">Se déconnecter</button></div>
@@ -351,11 +356,11 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 
   <div class="card">
     <h3>Mise à jour des montres</h3>
-    <div class="sub" style="border-top:none;margin-top:8px;padding-top:0"><b>Firmware</b> <span class="hint">Par le Wi-Fi, pour les montres cochées dans Montres. Chaque montre se met à jour si elle est branchée ou à 50 % minimum.</span>
+    <div class="sub" style="border-top:none;margin-top:8px;padding-top:0"><b>Firmware</b> <span class="hint">Par le Wi-Fi, pour les montres cochées. Batterie à 50 % minimum ou montre branchée.</span>
       <div class="row"><span id="fwInfo" class="hint">…</span><span class="sp"></span>
         <button id="fwPick">Déposer un firmware.bin…</button><input type="file" id="fwFile" accept=".bin" hidden>
         <button id="fwGo" class="primary" style="font-size:15px;padding:8px 16px">Mettre à jour</button></div></div>
-    <div class="sub"><b>Installation USB</b> <span class="hint">firmware et Wi-Fi dans des montres neuves, par câble</span>
+    <div class="sub"><b>Installation USB</b> <span class="hint">montres neuves, par câble</span>
       <div class="row"><button id="usbBtn">Ouvrir l'installation USB</button></div></div>
   </div>
 </div>
@@ -377,7 +382,7 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 <dialog id="bankDlg">
   <h3 id="bkTitle">Banque</h3>
   <input type="text" id="bkName" placeholder="Nom de la banque (ex. Match, Cabaret)" maxlength="40">
-  <div class="hint" style="margin-top:8px">La grille telle qu'elle s'affiche dans la Régie (6 par rangée, 36 cases au maximum). Glisser pour réordonner, ✕ pour retirer. Clic ou glisser depuis la bibliothèque pour ajouter.</div>
+  <div class="hint" style="margin-top:8px">6 par rangée, 36 cases au maximum. Glisser pour réordonner, ✕ pour retirer, clic ou glisser depuis la bibliothèque pour ajouter.</div>
   <div id="bkGrid"></div>
   <div class="row" style="margin-top:4px"><button id="bkBlank" class="small">Ajouter une case vide</button><span class="hint">pour commencer une nouvelle rangée</span><span class="sp"></span><span id="bkCount" class="hint"></span></div>
   <div id="bkLib" class="emolib pick"></div>
