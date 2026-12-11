@@ -44,8 +44,10 @@ Logs pour diagnostiquer (câble branché) : `pio run -e twatch-debug -t upload &
 
 ## À l'écran
 - Au repos : le numéro de la montre en gris. En haut : numéro, pastille verte/rouge (serveur), batterie.
-- Message : **3 vibrations** (0,4 s chacune, intensité 50 % : bien senties, peu audibles ; réglables dans `config.h`), puis le texte dans la plus grande police qui tient (accents OK).
+- Message : **3 vibrations** (0,4 s chacune, intensité 50 % : bien senties, peu audibles ; réglables dans `config.h`), puis le texte sur une grille fixe de 12 × 8 caractères (police à chasse fixe, accents OK), la même que sur la page public.
   Pleine luminosité 30 s, puis réduite. **Écran éteint après 2 min** sans message ni appui (économie de batterie) : il se rallume à l’arrivée d’un message ou avec la couronne, sur le dernier message.
+- Un message renvoyé par le serveur après une coupure (accusé de réception perdu) n'est pas revibré s'il est déjà affiché.
+- **Numéro déjà pris** (firmware 0.4.2) : une autre montre est déjà connectée avec ce numéro ; appui long pour en choisir un autre.
 - Émoticône : mêmes vibrations, puis l'image en **plein écran** (sans la barre du haut). Si la montre n'a pas l'image : rien ne se passe (la Régie affiche « ✗ absente »).
 - Écran d'info : la ligne **Banque** donne la banque active et les images présentes (ex. « Base 24/24 », « ... » pendant un téléchargement).
 
