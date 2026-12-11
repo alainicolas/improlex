@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Improlex · Installation USB</title><link rel="icon" href="/crown.png">
+<script>try{if(localStorage.getItem('improlex.theme')==='light')document.documentElement.classList.add('light')}catch(e){}</script>
 <style>
-:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a;--btn:#2a313b;--btn-h:#343c48;--input:#0b0d10;--track:#0b0d10}
+html.light{--bg:#f3f4f6;--panel:#fff;--line:#d5dae1;--fg:#1b1f24;--mut:#5c6673;--acc:#f5c000;--ok:#15935a;--warn:#b86e00;--bad:#d63a40;--btn:#eceff3;--btn-h:#e0e4ea;--input:#fff;--pweye:#5c6673;--pweye-h:#1b1f24;--track:#e6e9ee}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0;font-weight:600}header .sp{flex:1}header a{color:var(--mut);font-size:13px;text-decoration:none}header a:hover{color:var(--fg)}
@@ -13,11 +15,11 @@ h2{font-size:16px;margin:0 0 6px}
 .hint{color:var(--mut);font-size:13px}
 .nets{display:grid;grid-template-columns:24px 1fr 1fr;gap:8px;align-items:center;margin:14px 0 12px}
 .nets span{color:var(--mut);font-size:13px;text-align:right}
-input{width:100%;background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+input{width:100%;background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
 input:focus{outline:2px solid var(--acc)}
 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-button{background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
-button:hover{background:#343c48}button.primary{background:var(--acc);color:#111;border:none;font-weight:700}
+button{background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{background:var(--btn-h)}button.primary{background:var(--acc);color:#111;border:none;font-weight:700}
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
 .wait{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;margin-top:12px}
 .wait .t{display:block;font-size:18px;font-weight:700;margin-bottom:6px}
@@ -28,7 +30,7 @@ button:hover{background:#343c48}button.primary{background:var(--acc);color:#111;
 .job .top{display:flex;align-items:center;gap:10px}.job .top .sp{flex:1}
 .job .st{font-weight:700}.job.done{border-color:var(--ok)}.job.done .st{color:var(--ok)}.job.error{border-color:var(--bad)}.job.error .st{color:var(--bad)}
 .job .port{color:var(--mut);font-size:12px;font-family:ui-monospace,Menlo,monospace}
-.bar{height:8px;background:#0b0d10;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.bar{height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:13px}ol li{margin:3px 0}
 </style></head><body>
 <header><span class="dot" id="conn"></span><img src="/crown.png" alt="" style="height:26px"><h1>Improlex · Installation USB</h1><span class="sp"></span><a href="/admin">← Régie</a></header>

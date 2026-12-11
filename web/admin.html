@@ -1,15 +1,21 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Improlex · Régie</title><link rel="icon" href="/crown.png">
+<script>try{const c=document.documentElement.classList;if(localStorage.getItem('improlex.theme')==='light')c.add('light');if(localStorage.getItem('improlex.top'))c.add('msgtop');if(localStorage.getItem('improlex.mini'))c.add('minigrid')}catch(e){}</script>
 <style>
-:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a;
+  --acc-t:var(--acc);--btn:#2a313b;--btn-h:#343c48;--input:#0b0d10;--line-h:#47505d;--line-mus:#4a5260;--edit-h:#2f3742;--line2:#232a33;--mut2:#5d6672;--show-fg:#ffb3b5}
+/* Thème clair (Réglages › Régie, mémorisé dans ce navigateur). Les mini-écrans des montres restent noirs. */
+html.light{--bg:#f3f4f6;--panel:#fff;--line:#d5dae1;--fg:#1b1f24;--mut:#5c6673;--acc:#f5c000;--ok:#15935a;--warn:#b86e00;--bad:#d63a40;
+  --acc-t:#9a6700;--btn:#eceff3;--btn-h:#e0e4ea;--input:#fff;--line-h:#aab3be;--line-mus:#b7bec8;--edit-h:#e6e9ee;--line2:#e7eaee;--mut2:#9aa3ae;--show-fg:#c62828;
+  --pweye:#5c6673;--pweye-h:#1b1f24}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-button{background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
-button:hover{background:#343c48}button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+button{background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
+button:hover{background:var(--btn-h)}button.on{background:var(--acc);color:#111;border-color:var(--acc)}
 button.primary{background:var(--acc);color:#111;border:none;border-radius:10px;font-weight:700;font-size:17px;padding:12px 22px}
 button.primary:disabled{opacity:.4;cursor:default}button.danger{color:var(--bad)}button.small{padding:5px 10px;font-size:13px}
-button.icon{background:none;border:none;color:var(--mut);padding:6px;line-height:0;border-radius:6px}button.icon:hover{color:var(--fg);background:#2a313b}
-input[type=text],input[type=password],select{background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+button.icon{background:none;border:none;color:var(--mut);padding:6px;line-height:0;border-radius:6px}button.icon:hover{color:var(--fg);background:var(--btn)}
+input[type=text],input[type=password],select{background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
 textarea:focus,input:focus{outline:2px solid var(--acc)}
 .hint{color:var(--mut);font-size:12px}
 .opt{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;user-select:none}
@@ -22,11 +28,11 @@ header .logo{height:26px;display:block}
 header h1{font-size:18px;margin:0 6px 0 2px;font-weight:600;letter-spacing:-.01em}header .sp{flex:1}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--bad);margin-right:4px}.dot.on{background:var(--ok)}
 .badge{display:none;background:var(--bad);color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;border-radius:6px;padding:3px 8px}
-#showBtn{border-color:var(--bad);color:#ffb3b5;font-weight:700}
+#showBtn{border-color:var(--bad);color:var(--show-fg);font-weight:700}
 body.show #showBtn{background:var(--bad);color:#fff}
 /* Menu « Montres affichées » : s'ouvre toujours vers le bas */
 .dd{position:relative}
-#countBtn{display:flex;align-items:center;gap:6px}#countBtn b{color:var(--acc)}
+#countBtn{display:flex;align-items:center;gap:6px}#countBtn b{color:var(--acc-t)}#countBtn .cs{display:none}
 #countMenu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 10px 30px #0008;grid-template-columns:repeat(7,38px);gap:6px}
 #countMenu.open{display:grid}
 #countMenu button{padding:7px 0;font-variant-numeric:tabular-nums}
@@ -39,20 +45,20 @@ body.setup main,body.setup #histOpen{display:none!important}
 /* Cases identiques, même disposition que la page public (showLayout dans common.js) ; demi-ligne : centrée en hauteur */
 .grid{display:grid;gap:10px}
 .w{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;user-select:none;display:flex;flex-direction:column;gap:10px;position:relative;transition:border-color .15s}
-.w:hover{border-color:#47505d}.w.mus{border-color:#4a5260}
+.w:hover{border-color:var(--line-h)}.w.mus{border-color:var(--line-mus)}
 .w.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .w.off .ph,.w.off .name{opacity:.45}
 .w .top{display:flex;align-items:center;gap:8px;min-width:0;padding-right:30px}
-.ph{width:34px;height:34px;border-radius:50%;flex:none;background:#2a313b center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--mut);position:relative}
+.ph{width:34px;height:34px;border-radius:50%;flex:none;background:var(--btn) center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--mut);position:relative}
 .ph .num{position:absolute;bottom:-4px;right:-4px;background:#000;color:var(--acc);border-radius:6px;font-size:11px;padding:0 5px;line-height:16px}
 .w .who{min-width:0;flex:1}
 .w .name{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w .note{color:var(--acc);font-size:14px;flex:none}
+.w .note{color:var(--acc-t);font-size:14px;flex:none}
 .sd{width:8px;height:8px;border-radius:50%;flex:none;background:var(--bad)}.sd.ok{background:var(--ok)}.sd.wait{background:var(--warn)}
 .w .meta{font-size:12px;display:flex;gap:8px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 /* Crayon : zone de clic franche (30 x 30), discret au repos */
 .w .edit{position:absolute;top:6px;right:6px;z-index:2;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:8px;color:var(--mut);opacity:.35}
-.w:hover .edit{opacity:1}.w .edit:hover{background:#2f3742;color:var(--fg)}
+.w:hover .edit{opacity:1}.w .edit:hover{background:var(--edit-h);color:var(--fg)}
 body.show .w .edit{display:none}
 .w .last{aspect-ratio:1;width:100%;max-height:var(--maxh,none);background:#000;border:1px solid #23272e;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;container-type:size}
 /* mini écran : même grille 12 x 8 que la montre, mise à l'échelle de la case */
@@ -64,7 +70,7 @@ body.show .w .edit{display:none}
 .bar{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap;align-items:center}
 #extra{color:var(--warn);font-size:13px}
 .compose{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-textarea{width:100%;background:#0b0d10;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px;font:22px/1.3 system-ui,sans-serif;resize:none;height:90px}
+textarea{width:100%;background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px;font:22px/1.3 system-ui,sans-serif;resize:none;height:90px}
 .row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.row .sp{flex:1}.cnt{color:var(--mut);font-size:13px}.cnt.over{color:var(--bad)}
 .to{color:var(--mut);font-size:14px;margin-bottom:8px}.to b{color:var(--fg)}
 aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:calc(100vh - 100px);overflow:auto;position:sticky;top:20px}
@@ -85,34 +91,34 @@ body.setup #settings{display:block}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
 .card h3{margin:0 0 4px;font-size:15px}
 .card.info{padding:12px 18px;background:transparent}.card.info b{color:var(--fg)}
-.url{cursor:pointer;user-select:all;border-bottom:1px dashed #5d6672}.url:hover{color:var(--acc)!important}
+.url{cursor:pointer;user-select:all;border-bottom:1px dashed var(--mut2)}.url:hover{color:var(--acc-t)!important}
 .card .sub{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
 th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
-td{padding:7px 8px;border-bottom:1px solid #232a33;white-space:nowrap}
-tbody tr{cursor:pointer}tr.off td{color:#5d6672}tr.selrow td{background:#ffd23f12}
-td .ota{color:var(--acc);white-space:normal}
+td{padding:7px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+tbody tr{cursor:pointer}tr.off td{color:var(--mut2)}tr.selrow td{background:#ffd23f12}
+td .ota{color:var(--acc-t);white-space:normal}
 #settings input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
 
 /* ---- Fenêtres ---- */
 dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:20px;width:340px}
 dialog::backdrop{background:#000a}
 dialog h3{margin:0 0 14px}
-dialog .bigph{width:120px;height:120px;border-radius:50%;margin:0 auto 12px;background:#2a313b center/cover;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:var(--mut)}
+dialog .bigph{width:120px;height:120px;border-radius:50%;margin:0 auto 12px;background:var(--btn) center/cover;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:var(--mut)}
 dialog input[type=text]{width:100%;font-size:17px;padding:10px}
 dialog .btns{display:flex;gap:8px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
 dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #setups{width:520px}
 .su{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.su .n{flex:1;min-width:0}.su .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.btn{display:inline-block;background:#2a313b;color:var(--fg);border:1px solid var(--line);border-radius:8px;text-decoration:none;padding:5px 10px;font-size:13px}.btn:hover{background:#343c48}
+.btn{display:inline-block;background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:8px;text-decoration:none;padding:5px 10px;font-size:13px}.btn:hover{background:var(--btn-h)}
 
 /* ---- Émoticônes : bouton à côté du message, grille de la banque active ---- */
 .cbox{display:flex;gap:10px;align-items:stretch;position:relative}
 .cbox textarea{flex:1;min-width:0}.cbox textarea[hidden],.emopick[hidden]{display:none}
 .emobtn{flex:none;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--mut);padding:6px}
-.emobtn:hover{color:var(--fg)}.emobtn.open{color:var(--fg);border-color:var(--acc);background:#343c48}
+.emobtn:hover{color:var(--fg)}.emobtn.open{color:var(--fg);border-color:var(--acc);background:var(--btn-h)}
 body.noemo .emobtn,body.noemo #emoGrid{display:none!important}
-.emopick{flex:1;min-width:0;height:90px;display:flex;align-items:center;gap:14px;background:#0b0d10;border:1px solid var(--line);border-radius:8px;padding:6px 10px;outline:none}
+.emopick{flex:1;min-width:0;height:90px;display:flex;align-items:center;gap:14px;background:var(--input);border:1px solid var(--line);border-radius:8px;padding:6px 10px;outline:none}
 .emopick:focus{outline:2px solid var(--acc)}
 .emopick img{width:76px;height:76px;background:#000;border-radius:8px;flex:none}
 .emopick .x{margin-left:auto;font-size:16px;line-height:1;padding:8px 10px}
@@ -134,12 +140,12 @@ body.noemo .emobtn,body.noemo #emoGrid{display:none!important}
 .emolib .it img{width:56px;height:56px;background:#000;border-radius:8px;padding:3px}
 .emolib .it span{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .emolib .it .tools{position:absolute;top:-6px;right:-2px;display:none;gap:2px}
-.emolib .it:hover .tools{display:flex}.emolib .it .tools button{background:#2a313b;padding:3px}
+.emolib .it:hover .tools{display:flex}.emolib .it .tools button{background:var(--btn);padding:3px}
 .emolib.pick .it{cursor:pointer}.emolib.pick .it:hover img{outline:2px solid var(--acc)}.emolib.pick .it.used{opacity:.3;cursor:default}.emolib.pick .it.used:hover img{outline:none}
 .bk{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}
 .bk .n{width:190px;flex:none;min-width:0}.bk .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk .prev{flex:1;display:flex;gap:3px;overflow:hidden;min-width:0}.bk .prev img{width:26px;height:26px;background:#000;border-radius:5px;flex:none}
-.bk.act .n b{color:var(--acc)}
+.bk.act .n b{color:var(--acc-t)}
 #emoCard.drop{outline:2px dashed var(--acc);outline-offset:4px}
 details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 details.more summary{cursor:pointer;color:var(--mut);font-size:14px;user-select:none;list-style:none;display:flex;align-items:center;gap:6px}
@@ -151,7 +157,7 @@ details.more summary:hover{color:var(--fg)}
 #bkGrid{display:grid;grid-template-columns:repeat(6,72px);gap:8px;margin:12px 0 6px;min-height:72px;justify-content:start}
 #bkGrid .cell{position:relative;width:72px;height:72px;background:#000;border:1px solid #2c333d;border-radius:10px;padding:5px;cursor:grab;line-height:0}
 #bkGrid .cell img{width:100%;height:100%;pointer-events:none}
-#bkGrid .cell.blank{background:transparent;border:1px dashed #47505d}
+#bkGrid .cell.blank{background:transparent;border:1px dashed var(--line-h)}
 #bkGrid .cell.over{outline:2px solid var(--acc)}
 #bkGrid .cell .x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;padding:0;border-radius:50%;font-size:11px;line-height:20px;display:none}
 #bkGrid .cell:hover .x{display:block}
@@ -159,9 +165,87 @@ details.more summary:hover{color:var(--fg)}
 #bkLib{max-height:min(330px,40vh);overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:2px}
 #impDlg{width:330px}
 #impCv{display:block;margin:0 auto 12px;width:240px;height:240px;background:#000;border-radius:12px}
+
+/* Option « Message en haut » (Réglages › Régie, mémorisée dans ce navigateur) : zone de message, puis sélection, puis montres */
+html.msgtop main>section{display:flex;flex-direction:column}
+html.msgtop .compose{order:0}html.msgtop .bar{order:1}html.msgtop .grid{order:2}
+html.msgtop #emoGrid{bottom:auto;top:calc(100% + 8px)}
+
+/* Option « Mini régie » (Réglages › Régie, mémorisée dans ce navigateur) : cases compactes, nom et état seulement */
+/* photo (numéro en petit) | nom et pastille | petit écran = aperçu de la montre */
+html.minigrid .w{padding:8px;gap:0 8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ph who scr";align-items:center}
+html.minigrid .w .top{display:contents}
+html.minigrid .w .ph{grid-area:ph}
+html.minigrid .w .who{grid-area:who}
+html.minigrid .w .last{grid-area:scr;width:44px;height:44px;max-height:none;aspect-ratio:auto;border-radius:6px}
+html.minigrid .w .name{font-size:14px;gap:5px}
+html.minigrid .w .last.empty{font-size:20px}
+html.minigrid .w .ph .num{font-size:9px;line-height:13px;padding:0 3px;bottom:-3px;right:-5px;border-radius:4px}
+html.minigrid .w .lt,html.minigrid .w .edit{display:none}
+html.minigrid .w .meta{display:none}
+html.minigrid .w .meta:has(.bat.low){display:flex}  /* batterie : seulement si elle est faible */
+
+/* ===== Téléphone (700 px de large au plus) : la Régie au doigt. Rien ici ne s'applique sur ordinateur. ===== */
+@media (max-width:700px){
+  header{flex-wrap:wrap;gap:6px 8px;padding:8px 12px;min-height:0}
+  header h1{font-size:16px}
+  header .sp{flex:0 0 100%;height:0}
+  header button{padding:6px 10px;font-size:13px}
+  #publicBtn{display:none}
+  #countBtn .cl{display:none}#countBtn .cs{display:inline}
+  main{padding:10px;gap:12px}
+  /* Montres : 2 colonnes, dans l'ordre des numéros, musiciens à la fin (pas la disposition de la page public) */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .grid .w{grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;padding:8px;gap:6px}
+  .grid .w.mus{order:1}
+  .w .top{padding-right:22px;gap:6px}
+  .w .ph{width:28px;height:28px;font-size:11px}
+  .w .name{font-size:14px;gap:4px}
+  .w .last{max-height:64px!important}
+  .bar{margin:10px 0 8px}
+  .compose{padding:10px}
+  textarea{font-size:18px;height:76px;padding:10px}
+  .emopick{height:76px}.emopick img{width:62px;height:62px}.emopick .hint{display:none}
+  .emobtn{width:64px;font-size:0;gap:0}
+  .compose .row{flex-wrap:wrap!important}
+  #send{flex:1 1 100%;padding:14px}
+  .compose .row .sp{display:none}
+  .compose .row .opt{font-size:13px}
+  #optRevealL .hint{display:none}
+  #help{display:none}
+  #emoGrid{left:0;right:0;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px;gap:5px}
+  #emoGrid .e,#emoGrid .gap{width:auto;height:auto;aspect-ratio:1}
+  #emoGrid .head span:last-child{display:none}
+  /* Historique : en bas de page, plus de languette flottante sur les cases */
+  aside{position:static;max-height:none}
+  #histOpen{position:static;transform:none;writing-mode:horizontal-tb;border-radius:8px;margin:0 10px 16px;padding:8px 12px}
+  body.nohist #histOpen{display:inline-block}
+  /* Réglages et fenêtres */
+  #settings{padding:14px 10px 40px}
+  .card{padding:14px}
+  #settings table{display:block;overflow-x:auto}
+  input[type=text],input[type=password],select{font-size:16px}  /* iPhone : pas de zoom automatique */
+  dialog{max-width:calc(100vw - 16px)}
+  #setups{width:auto}
+  #bkGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #bkGrid .cell{width:auto;height:auto;aspect-ratio:1}
+  button,.w{touch-action:manipulation}
+  html.minigrid .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+  /* photo et petit écran côte à côte, le nom dessous sur toute la largeur */
+  html.minigrid .grid .w{padding:8px 4px 7px;grid-template-columns:auto auto;grid-template-areas:"ph scr" "who who";justify-content:center;gap:5px 8px}
+  html.minigrid .w .who{text-align:center;min-width:0}
+  html.minigrid .w .name{justify-content:center;font-size:13px}
+  html.minigrid .w .meta{justify-content:center}
+  html.minigrid .w .last{width:40px;height:40px}
+}
+/* Écrans tactiles (sans survol) : outils visibles sans passer la souris */
+@media (hover:none){
+  .emolib .it .tools,#bkGrid .cell .x{display:flex}
+  .w .edit{opacity:.7}
+}
 </style></head><body>
 <header><span class="dot" id="conn"></span><img class="logo" src="/crown.png" alt=""><h1>Improlex · Régie</h1><span class="badge">SHOW</span><span class="sp"></span>
-  <div class="dd noshow"><button id="countBtn" title="Montres affichées dans la Régie et sur la page public">Montres affichées <b id="countVal">8</b><span class="ic" id="caret"></span></button><div id="countMenu"></div></div>
+  <div class="dd noshow"><button id="countBtn" title="Montres affichées dans la Régie et sur la page public"><span class="cl">Montres affichées</span><span class="cs">Montres</span> <b id="countVal">8</b><span class="ic" id="caret"></span></button><div id="countMenu"></div></div>
   <button id="setupsBtn" class="noshow" title="Préparer un spectacle : noms, photos, musiciens, nombre de montres">Setups</button>
   <button id="publicBtn" class="noshow" title="Ouvrir la page public (écran de la salle)">Page public</button>
   <button id="setupBtn" class="noshow">Réglages</button>
@@ -178,7 +262,7 @@ details.more summary:hover{color:var(--fg)}
   <div class="compose">
     <div class="to" id="to"></div>
     <div class="cbox">
-      <textarea id="txt" placeholder="Message… (Entrée pour envoyer, Maj+Entrée = retour ligne)"></textarea>
+      <textarea id="txt" enterkeyhint="send" placeholder="Message… (Entrée pour envoyer, Maj+Entrée = retour ligne)"></textarea>
       <div class="emopick" id="emoPick" tabindex="0" hidden><img id="emoPickImg" alt=""><span class="hint">Entrée = envoyer · Échap = revenir au texte</span><button class="icon x" id="emoPickX" title="Revenir au texte">✕</button></div>
       <button id="emoBtn" class="emobtn" title="Envoyer une émoticône à la place du texte"><span class="ic" id="emoIc"></span>Émoticônes</button>
       <div id="emoGrid" hidden></div>
@@ -230,6 +314,9 @@ details.more summary:hover{color:var(--fg)}
     <h3>Régie</h3>
     <div class="row"><label class="opt"><input type="checkbox" id="optKeys"> Raccourcis clavier pour choisir les montres <span class="hint">(1–9, 10–14 en tapant les deux chiffres, 0 = toutes)</span></label></div>
     <div class="row"><label class="opt"><input type="checkbox" id="optEmo"> Émoticônes <span class="hint">(bouton à côté du message)</span></label></div>
+    <div class="row"><label class="opt"><input type="checkbox" id="optMini"> Mini régie <span class="hint">(cases compactes : nom, état et petit aperçu de la montre, plus de montres à l'écran ; sur ce navigateur)</span></label></div>
+    <div class="row"><label class="opt"><input type="checkbox" id="optTop"> Message en haut <span class="hint">(zone de message au-dessus des montres, sur ce navigateur)</span></label></div>
+    <div class="row"><label class="opt"><input type="checkbox" id="optLight"> Thème clair <span class="hint">(sur ce navigateur ; la page public et le simulateur restent sombres)</span></label></div>
   </div>
 
   <div class="card">
@@ -314,6 +401,9 @@ details.more summary:hover{color:var(--fg)}
 <script src="/common.js"></script>
 <script>
 let state = { watches: [], history: [], settings: {} }; const sel = new Set(), cfgSel = new Set();
+const touch = matchMedia('(pointer:coarse)').matches;  // écran tactile (téléphone, tablette)
+const where = () => document.documentElement.classList.contains('msgtop') ? 'ci-dessous' : 'ci-dessus';  // montres sous le message ?
+if (matchMedia('(max-width:700px)').matches) document.getElementById('txt').placeholder = 'Message…';
 const $ = id => document.getElementById(id);
 const ws = connectWS('admin', m => { if (m.type === 'state') { state = m; render(); syncOpts(); renderSettings() } }, on => { $('conn').classList.toggle('on', on); if (!on) loginGuard('/admin') });
 $('caret').innerHTML = ICON.caret;
@@ -371,7 +461,7 @@ function sizeGrid(L) {
 addEventListener('resize', () => sizeGrid(layoutNow()));
 function updateCompose() {
   const list = shown(), names = list.filter(w => sel.has(w.id)).map(w => w.name);
-  $('to').innerHTML = names.length === 0 ? 'Choisis un ou plusieurs destinataires ci-dessus'
+  $('to').innerHTML = names.length === 0 ? 'Choisis un ou plusieurs destinataires ' + where()
     : names.length === list.length ? 'À : <b>Tout le monde</b>' : 'À : <b>' + names.map(esc).join(', ') + '</b>';
   const v = $('txt').value, n = [...v.replace(/\s/g, '')].length, fits = wrapGrid(v).ok;  // espaces non comptés ; la vraie limite = tenir dans l'écran 12 x 8
   $('cnt').classList.toggle('over', !fits && !picked);
@@ -383,7 +473,7 @@ function updateCompose() {
 $('grid').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); openEdit(+ed.dataset.edit); return }
   const c = e.target.closest('.w'); if (!c) return; const id = +c.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); render();
-  $('txt').focus({ preventScroll: true });  // on peut taper le message tout de suite
+  if (!touch) $('txt').focus({ preventScroll: true });  // on peut taper le message tout de suite (téléphone : pas de clavier qui surgit)
 });
 // Un seul bouton : sélectionne tout, ou désélectionne tout si tout est déjà sélectionné
 const allSelected = () => { const l = shown(); return l.length > 0 && l.every(w => sel.has(w.id)) };
@@ -406,7 +496,7 @@ function pushOpts() { ws.send({ type: 'settings', animate: $('optAnim').checked,
 $('optAnim').onchange = pushOpts; $('optReveal').onchange = pushOpts;
 // Message (ou émoticône) prêt avant de choisir les destinataires : on montre où cliquer, il est gardé
 function askTargets() {
-  $('to').innerHTML = '<b style="color:var(--warn)">Choisis d\'abord le ou les destinataires ci-dessus, puis Envoyer</b>';
+  $('to').innerHTML = '<b style="color:var(--warn)">Choisis d\'abord le ou les destinataires ' + where() + ', puis Envoyer</b>';
   $('grid').classList.remove('nudge'); void $('grid').offsetWidth; $('grid').classList.add('nudge'); setTimeout(() => $('grid').classList.remove('nudge'), 800);
 }
 function send() {
@@ -464,7 +554,7 @@ function openEmo() {
 function closeEmo(refocus) {
   if ($('emoGrid').hidden) return;
   $('emoGrid').hidden = true; $('emoBtn').classList.remove('open'); emoIdx = -1;
-  if (refocus) (picked ? $('emoPick') : $('txt')).focus({ preventScroll: true });
+  if (refocus && (picked || !touch)) (picked ? $('emoPick') : $('txt')).focus({ preventScroll: true });
 }
 // Flèches : case suivante dans la direction (les cases vides sont sautées)
 function moveEmo(step) {
@@ -579,6 +669,23 @@ $('titleSend').onclick = () => cmd({ type: 'display', title: $('title').value })
 $('title').addEventListener('keydown', e => { if (e.key === 'Enter') $('titleSend').click() });
 $('optKeys').onchange = () => ws.send({ type: 'display', shortcuts: $('optKeys').checked });
 $('optEmo').onchange = () => ws.send({ type: 'display', emoOn: $('optEmo').checked });
+// Thème clair : propre à ce navigateur (appliqué dès le chargement, dans <head>)
+$('optMini').checked = document.documentElement.classList.contains('minigrid');
+$('optMini').onchange = () => {
+  const on = $('optMini').checked; document.documentElement.classList.toggle('minigrid', on);
+  try { localStorage.setItem('improlex.mini', on ? '1' : '') } catch (_) {}
+};
+$('optTop').checked = document.documentElement.classList.contains('msgtop');
+$('optTop').onchange = () => {
+  const on = $('optTop').checked; document.documentElement.classList.toggle('msgtop', on);
+  try { localStorage.setItem('improlex.top', on ? '1' : '') } catch (_) {}
+  updateCompose();
+};
+$('optLight').checked = document.documentElement.classList.contains('light');
+$('optLight').onchange = () => {
+  const on = $('optLight').checked; document.documentElement.classList.toggle('light', on);
+  try { localStorage.setItem('improlex.theme', on ? 'light' : '') } catch (_) {}
+};
 $('emoWipe').onclick = () => { const t = targets(); if (t && confirm('Vider les images importées des montres cochées ? Celles de la banque active sont retéléchargées aussitôt ; les 36 de base restent.')) cmd({ type: 'emo-wipe', targets: t }) };
 $('simBtn').onclick = () => window.open('/sim', 'improlex-sim');
 $('usbBtn').onclick = () => window.open('/install', 'improlex-install');
