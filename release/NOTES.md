@@ -1,4 +1,16 @@
-## Nouveautés de cette version (0.4.1)
+## Nouveautés de cette version (0.4.2)
+- **Réglages** : le nombre de **montres affichées** est en haut de la carte Montres, et les **setups** ont leur propre carte, juste en dessous. L'en-tête de la Régie ne garde que Page public, Réglages et Show.
+- **Régie plus fiable** : plus de clic perdu sur une montre quand beaucoup de montres sont connectées.
+- **Page public** : « Effacer l'écran » annule aussi un message en cours d'animation ; une case ne peut plus rester figée.
+- **Deux montres sur le même numéro** : elles ne se chassent plus en boucle. La seconde affiche « Numéro déjà pris » (appui long sur la couronne pour changer), et la Régie signale « numéro en double ».
+- **Setups** : importer un setup qui existe déjà demande confirmation.
+- **Réglages illisibles** (fichier modifié à la main) : une copie est gardée au lieu de tout remettre par défaut.
+- **Installation USB** : une page d'installation oubliée en arrière-plan n'installe plus les montres branchées juste pour charger.
+- **Sécurité** : la Régie ne peut plus être pilotée par une autre page web ouverte sur le laptop.
+
+**Montres** : nouveau **firmware 0.4.2** (plus de blocage quand le laptop ne répond plus, pas de double vibration, « Numéro déjà pris »). Mets-les à jour sans câble (voir plus bas) ; l'installation USB installe directement la 0.4.2.
+
+## Dans la 0.4.1
 - **La Régie sur téléphone** : ouvre-la sur ton téléphone, sur le même Wi-Fi que l'ordinateur (l'adresse s'affiche au lancement, par exemple `http://192.168.0.12:47800/admin`). Les montres passent sur 2 colonnes, faites pour le doigt, et toucher une montre n'ouvre plus le clavier. Sur ordinateur, rien ne change.
 - **Trois options dans Réglages › Régie**, propres à chaque navigateur (le téléphone et l'ordinateur peuvent être réglés différemment) :
   - **Mini régie** : cases compactes avec la photo, le nom, l'état et un petit aperçu de ce qu'affiche la montre. Sur un téléphone, 12 montres tiennent à l'écran sans défiler.
@@ -60,10 +72,10 @@ Mot de passe demandé à l'ouverture : **improlex** (à changer dans la Régie, 
 | **Simulateur** (Réglages › Simulateur) | Des montres virtuelles, **pour faire une démo sans les vraies montres**. |
 
 ### Préparer un spectacle
-1. **Montres affichées** (en haut de la Régie) : le nombre de participants, musicien compris.
+1. **Réglages › Montres** › **Montres affichées** : le nombre de participants, musicien compris.
 2. ✎ sur chaque case : nom, photo, et « Musicien » pour les musiciens.
 3. **Réglages › Banque d'émoticônes** : la banque à utiliser (et ses émoticônes, dans « Gérer les banques »).
-4. **Setups** › **Enregistrer l'actuel** sous un nom (la banque d'émoticônes est enregistrée avec). Le jour du spectacle : **Charger**. **Exporter** / **Importer** pour passer d'un ordinateur à l'autre.
+4. **Réglages › Setups** › **Enregistrer l'actuel** sous un nom (la banque d'émoticônes est enregistrée avec). Le jour du spectacle : **Charger**. **Exporter** / **Importer** pour passer d'un ordinateur à l'autre.
 5. Pendant le spectacle : **Show**. Pour en sortir : **Quitter le Show**.
 
 ### Démo rapide sans montres
