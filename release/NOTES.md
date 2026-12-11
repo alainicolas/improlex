@@ -1,14 +1,11 @@
 ## Nouveautés de cette version
-- **StageWatch devient Improlex**, et la page Dirigeant devient la **Régie**. Tes noms, photos et réglages sont repris automatiquement.
-- **Mot de passe** pour la Régie, le simulateur et l'installation USB (par défaut : **improlex**, à changer dans Réglages › Accès). La page public reste libre.
-- **Musiciens** : coche « Musicien » (✎ sur la case), pour un ou plusieurs participants. Ils sont toujours le plus à droite, avec une note de musique et un battement léger tant que leur message est affiché.
-- **Montres affichées** : choisis combien de montres apparaissent (Régie et page public), jusqu'à 14. La disposition se calcule toute seule, identique dans la Régie et sur la page public (nombre impair : la dernière case en demi-ligne à droite). Une montre hors ligne ne disparaît plus de l'écran public.
-- **Setups** : prépare un spectacle à l'avance (noms, photos, musiciens, nombre de montres, titre), recharge-le en un clic, exporte-le pour un autre ordinateur. « Tout remettre à zéro » revient à 8 montres sans noms ni photos.
-- **Réglages** sur une page à part : état de toutes les montres (batterie, firmware, Wi-Fi), page public, raccourcis clavier, simulateur, installation USB, mot de passe.
-- **Mode Show** : un bouton qui masque et verrouille tout ce qui ne sert pas pendant le spectacle. L'historique se replie à part. Les raccourcis clavier (1–9…) se désactivent dans Réglages › Régie.
-- **Page public** : marges réglables (TV qui coupe les bords) et titre en haut, en option.
-- **Installation USB des montres neuves** : branche une montre, Improlex installe le firmware et les Wi-Fi tout seul. Mac et Windows, rien d'autre à installer.
-- Le firmware ne contient plus aucun mot de passe Wi-Fi : ils sont saisis dans Improlex et restent sur ton ordinateur.
+- **Émoticônes** : envoie une image en couleur, en plein écran sur la montre, à la place du texte. Bouton **Émoticônes** à côté du message, choisis l'image (clic, ou flèches + Entrée), puis **Entrée** pour envoyer. Elle apparaît aussi sur l'écran public, avec la même animation que les messages.
+- **36 émoticônes de base** livrées avec l'app (Retours, Émotions, Télécommande : oui / non, émotions, pause, accélère, ralenti, plus fort, chanté…). Tu peux **importer tes propres images** (Réglages › Bibliothèque d'émoticônes, ou glisser un fichier).
+- **Banques** : choisis les émoticônes de la grille (36 au maximum, dans l'ordre que tu veux). La banque « Base » (24) est prête à l'emploi ; duplique-la pour faire la tienne. Un **setup** enregistre la banque utilisée.
+- Les images sont **gardées dans les montres** : pendant le spectacle, l'envoi est instantané. Une montre qui n'a pas l'image n'affiche rien, et la Régie l'indique (« ✗ absente »).
+- **Réglages** réorganisés : Montres en premier (avec l'état des émoticônes de chaque montre), banques et bibliothèque repliables, mise à jour et installation USB des montres en bas.
+
+**Montres** : il faut le **firmware 0.4.0** pour les émoticônes (voir « Mettre à jour les montres » plus bas). Après la mise à jour, chaque montre charge les 36 émoticônes de base en une minute environ (Réglages › Montres, colonne Émoticônes : « Base 24/24 ✓ »).
 
 ## Télécharger
 
@@ -49,15 +46,16 @@ Mot de passe demandé à l'ouverture : **improlex** (à changer dans la Régie, 
 
 | Page | À quoi ça sert |
 |---|---|
-| **Régie** (s'ouvre toute seule) | Choisir un ou plusieurs participants, taper le message (il doit tenir sur l'écran de la montre ; le compteur le dit), Entrée pour envoyer. Raccourcis : **1–9** = choisir une montre (**10–14** : taper les deux chiffres), **0** = toutes, **Échap** = aucune. ✎ sur une case : nom, photo, musicien. |
+| **Régie** (s'ouvre toute seule) | Choisir un ou plusieurs participants, taper le message (il doit tenir sur l'écran de la montre ; le compteur le dit), Entrée pour envoyer. Bouton **Émoticônes** à côté du message : une image à la place du texte. Raccourcis : **1–9** = choisir une montre (**10–14** : taper les deux chiffres), **0** = toutes, **Échap** = aucune. ✎ sur une case : nom, photo, musicien. |
 | **Public** (lien en haut de la Régie) | À mettre sur l'écran ou le projecteur de la salle. **Double-clic = plein écran.** |
 | **Simulateur** (lien en haut de la Régie) | Des montres virtuelles, **pour faire une démo sans les vraies montres**. |
 
 ### Préparer un spectacle
 1. **Montres affichées** (en haut de la Régie) : le nombre de participants, musicien compris.
 2. ✎ sur chaque case : nom, photo, et « Musicien » pour les musiciens.
-3. **Setups** › **Enregistrer l'actuel** sous un nom. Le jour du spectacle : **Charger**. **Exporter** / **Importer** pour passer d'un ordinateur à l'autre.
-4. Pendant le spectacle : **Show**. Pour en sortir : **Quitter le Show**.
+3. **Réglages › Banque d'émoticônes** : la banque à utiliser (et ses émoticônes, dans « Gérer les banques »).
+4. **Setups** › **Enregistrer l'actuel** sous un nom (la banque d'émoticônes est enregistrée avec). Le jour du spectacle : **Charger**. **Exporter** / **Importer** pour passer d'un ordinateur à l'autre.
+5. Pendant le spectacle : **Show**. Pour en sortir : **Quitter le Show**.
 
 ### Démo rapide sans montres
 1. Lance Improlex.
@@ -85,5 +83,5 @@ Sous Windows, si rien ne se passe au branchement, essaie un autre câble ou un a
 ### Mettre à jour les montres (sans câble)
 Pour des montres qui ont déjà le firmware 0.2.7 ou plus récent (avant : branche-les une fois sur Installation USB) :
 1. Télécharge **Improlex-firmware.bin** ci-dessous.
-2. Dans la Régie : **Réglages** › **Déposer un firmware.bin…**, puis sélectionne les montres et clique sur **Mettre à jour**.
-3. Chaque montre doit être branchée ou à 50 % de batterie minimum. Elle redémarre toute seule (~30 s).
+2. Dans la Régie : **Réglages**, coche les montres dans **Montres**, puis en bas, **Mise à jour des montres** › **Déposer un firmware.bin…** et **Mettre à jour**.
+3. Chaque montre doit être branchée ou à 50 % de batterie minimum. Elle redémarre toute seule (~30 s), puis charge les émoticônes (~1 min).
