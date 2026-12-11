@@ -67,13 +67,15 @@ type emoBank struct {
 
 // Fichier emoticones/emoticones.json (images importées, banques créées, banque active)
 type emoFile struct {
-	Imports []struct {
-		Key   string `json:"key"`
-		Name  string `json:"name"`
-		Added int64  `json:"added"`
-	} `json:"imports"`
-	Banks  []emoBank `json:"banks"`
-	Active string    `json:"active"`
+	Imports []emoImportRec `json:"imports"`
+	Banks   []emoBank      `json:"banks"`
+	Active  string         `json:"active"`
+}
+
+type emoImportRec struct {
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Added int64  `json:"added"`
 }
 
 type emoLib struct {
@@ -118,6 +120,14 @@ func emoRGB565(img image.Image) []byte {
 }
 
 func emoDecode(b []byte) (image.Image, error) {
+	// Dimensions lues d'abord : une image géante n'est jamais décodée en mémoire
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Width != emoSize || cfg.Height != emoSize {
+		return nil, errString("l'image doit faire 240 x 240")
+	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return nil, err
@@ -131,11 +141,6 @@ func emoDecode(b []byte) (image.Image, error) {
 type errString string
 
 func (e errString) Error() string { return string(e) }
-
-func cleanName(s string, max int) string {
-	r := []rune(strings.TrimSpace(s))
-	return string(r[:min(len(r), max)])
-}
 
 func loadEmoLib(dataDir string) *emoLib {
 	l := &emoLib{dir: filepath.Join(dataDir, "emoticones"), byID: map[string]*emoImage{}, byKey: map[string]*emoImage{}}
@@ -182,7 +187,8 @@ func loadEmoLib(dataDir string) *emoLib {
 	var f emoFile
 	if b, err := os.ReadFile(filepath.Join(l.dir, "emoticones.json")); err == nil {
 		if err := json.Unmarshal(b, &f); err != nil {
-			log.Printf("ATTENTION : emoticones.json illisible (%v) : banques par défaut", err)
+			log.Printf("ATTENTION : emoticones.json illisible (%v) : banques par défaut ; copie gardée : %s", err,
+				keepUnreadable(filepath.Join(l.dir, "emoticones.json"), b))
 		}
 	}
 	for _, im := range f.Imports {
@@ -217,18 +223,9 @@ func loadEmoLib(dataDir string) *emoLib {
 }
 
 func (l *emoLib) save() {
-	f := emoFile{Banks: []emoBank{}}
-	f.Imports = make([]struct {
-		Key   string `json:"key"`
-		Name  string `json:"name"`
-		Added int64  `json:"added"`
-	}, 0, len(l.imports))
+	f := emoFile{Banks: []emoBank{}, Imports: make([]emoImportRec, 0, len(l.imports))}
 	for _, e := range l.imports {
-		f.Imports = append(f.Imports, struct {
-			Key   string `json:"key"`
-			Name  string `json:"name"`
-			Added int64  `json:"added"`
-		}{e.Key, e.Name, e.Added})
+		f.Imports = append(f.Imports, emoImportRec{e.Key, e.Name, e.Added})
 	}
 	f.Banks = append(f.Banks, l.banks[1:]...)
 	f.Active = l.active
@@ -380,12 +377,11 @@ func (h *Hub) watchEmoState(c *client, m inMsg) {
 	if m.Total > 0 && m.Done < m.Total {
 		w.emoSync = "téléchargement " + strconv.Itoa(m.Done) + "/" + strconv.Itoa(m.Total)
 	}
-	if m.Err != "" {
-		w.emoErr = m.Err
+	// La montre fait foi : son erreur est effacée au plan de téléchargement suivant
+	if m.Err != "" && m.Err != w.emoErr {
 		h.logf("ÉMOTICÔNES montre %d : échec %s", w.ID, m.Err)
-	} else if m.Total > 0 {
-		w.emoErr = ""
 	}
+	w.emoErr = m.Err
 	h.emoStatusLocked(w)
 	if wasSync && w.emoSync == "" && w.Emo != nil {
 		h.logf("ÉMOTICÔNES montre %d : banque %s %d/%d, imports %d/%d", w.ID, w.Emo.Bank, w.Emo.Have, w.Emo.Need, w.Emo.Imp, w.Emo.ImpMax)

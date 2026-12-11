@@ -52,6 +52,18 @@ func (h *Hub) setupPath(name string) (string, error) {
 	return filepath.Join(h.setupsDir(), slug+".json"), nil
 }
 
+// Nom du setup déjà enregistré dans ce fichier ("" : aucun)
+func existingSetupName(p string) string {
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	if s, err := readSetup(b); err == nil {
+		return s.Name
+	}
+	return filepath.Base(p)
+}
+
 func readSetup(b []byte) (*setupFile, error) {
 	var s setupFile
 	if err := json.Unmarshal(b, &s); err != nil || s.App != "improlex" || strings.TrimSpace(s.Name) == "" {
@@ -88,8 +100,8 @@ func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 	for id := 1; id <= maxWatches; id++ {
 		key, sw := strconv.Itoa(id), byID[id]
 		delete(h.cfg.Names, key)
-		if name := []rune(strings.TrimSpace(sw.Name)); len(name) > 0 {
-			h.cfg.Names[key] = string(name[:min(len(name), 40)])
+		if name := cleanName(sw.Name, 40); name != "" {
+			h.cfg.Names[key] = name
 		}
 		delete(h.cfg.Photos, key)
 		_ = os.Remove(h.photoPath(id))
@@ -105,7 +117,7 @@ func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 		w.Name, w.Photo = h.nameOf(id), h.photoOf(id)
 	}
 	h.cfg.Count = max(1, min(maxWatches, s.Count))
-	h.cfg.PublicTitle = s.Title
+	h.cfg.PublicTitle = cleanName(s.Title, 80)
 	h.saveCfg()
 	if s.EmoBank != "" || s.EmoBankName != "" {
 		bk := h.emo.bank(s.EmoBank)
@@ -124,11 +136,6 @@ func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 		}
 	}
 	return warn
-}
-
-func isImage(b []byte) bool {
-	ct := http.DetectContentType(b)
-	return ct == "image/jpeg" || ct == "image/png" || ct == "image/webp"
 }
 
 // /api/setups : GET liste ; POST {action: save|load|delete|reset, name} ; GET ?export=nom ; POST ?import (corps = fichier)
@@ -168,6 +175,10 @@ func (h *Hub) serveSetupsAPI(w http.ResponseWriter, r *http.Request) {
 			fail(400, err.Error())
 			return
 		}
+		if old := existingSetupName(p); old != "" && !r.URL.Query().Has("replace") {
+			fail(409, "un setup « "+old+" » existe déjà")
+			return
+		}
 		if err := writeAtomic(p, b); err != nil {
 			fail(500, "écriture impossible")
 			return
@@ -203,6 +214,11 @@ func (h *Hub) serveSetupsAPI(w http.ResponseWriter, r *http.Request) {
 		defer h.mu.Unlock()
 		switch in.Action {
 		case "save":
+			// Même nom : mise à jour. Nom différent qui donne le même fichier (« 12/12 » et « 12_12 ») : refusé
+			if old := existingSetupName(p); old != "" && old != in.Name {
+				fail(409, "nom trop proche du setup « "+old+" » : choisis un autre nom")
+				return
+			}
 			b, _ := json.MarshalIndent(h.currentSetupLocked(in.Name), "", " ")
 			if err := writeAtomic(p, b); err != nil {
 				fail(500, "écriture impossible")

@@ -1,8 +1,8 @@
 # Improlex : prochaines étapes
 
-État au 30/10/2026 : le serveur, l'admin, la page public et le simulateur sont **terminés**.
-Le firmware **compile** mais n'a **jamais tourné sur une vraie montre**.
-Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, câbles USB-C de données).
+État au 11/12/2026 : serveur, Régie (ordinateur et téléphone), page public, simulateur et installation USB **terminés** (revue de code complète faite).
+Firmware testé sur la 1re montre (flash, connexion, messages, vibration). **Pas encore testés sur une vraie montre** : les émoticônes (0.4.0)
+et le firmware 0.4.2 (numéro en double, reconnexion plus rapide quand le serveur ne répond plus).
 
 ---
 
@@ -32,7 +32,7 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
   - [ ] Couronne : appui court = écran d'info, appui long = menu du numéro.
   - [ ] Batterie : le pourcentage s'affiche dans l'admin.
   - [ ] Lisibilité à bout de bras, sous un éclairage fort. Luminosités : `BRIGHT_*` dans `config.h`.
-  - [ ] Grille de texte 12 × 8 (police `inb24`, cases de 19 × 27 px) : vérifier que les accents ne débordent pas. Sinon, essayer `u8g2_font_inb21_mf`.
+  - [ ] Grille de texte 12 × 8 (police `u8g2_font_inb21_mf`, cases de 19 × 27 px) : vérifier que les accents ne débordent pas.
 - [ ] Laptop **sur le routeur** : la montre passe au vert dans l'admin. Envoyer un message et vérifier vibration → affichage → ✓ reçu.
 - [ ] Tester la coupure : éteindre le routeur 30 s puis le rallumer → la montre doit se reconnecter seule.
 
@@ -49,6 +49,10 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
 - [ ] Importer une image, l'ajouter à une banque, l'activer : la montre la télécharge ; « Vider les imports » puis retéléchargement.
 - [ ] La note 🎵 (Chanté) est gris foncé sur fond noir : vérifier qu'elle se voit à bout de bras, sinon la remplacer dans `emoticones-base/base.json`.
 
+### Firmware 0.4.2 (jamais testé sur une vraie montre)
+- [ ] Deux montres sur le même numéro : la seconde affiche « Numéro déjà pris », la Régie « numéro en double » ; appui long sur la seconde pour lui donner un autre numéro.
+- [ ] Laptop éteint ou en veille : la couronne (écran d'info, menu) reste réactive pendant que la montre cherche le serveur.
+
 ## 3. Toutes les montres
 - [ ] Installer les autres : page **Installation USB** d'Improlex (Mac ou Windows), puis leur donner un numéro de 1 à 14 avec la couronne. Les 1–2 restantes servent de rechange.
 - [ ] Montres installées avant la 0.2.7 : les rebrancher une fois sur la page d'installation (leur Wi-Fi venait du firmware).
@@ -64,13 +68,11 @@ Commande en cours : 9–10 × LilyGO T-Watch S3 (+ routeur de voyage GL.iNet, c�
 - [ ] Tester le **Windows** (`dist/Improlex.exe`), s'il est utilisé un jour : autoriser le pare-feu au premier lancement.
 
 ## 5. Idées pour plus tard (non commencées)
-- **Plusieurs Wi-Fi connus** dans le firmware (routeur, chez soi, salle habituelle…) : la montre rejoint le premier disponible. Rapide à faire.
-  Version plus souple : configurer le Wi-Fi depuis la montre, sans reflasher.
+- Configurer le Wi-Fi depuis la montre elle-même (aujourd'hui : installation USB ou Régie › Réglages).
 - Messages préenregistrés / boutons rapides dans l'admin.
 - Messages programmés (envoi à un moment précis).
 - Thème et habillage de la page public (logo, couleurs du spectacle).
 - Export de l'historique du spectacle.
-- Mise à jour des montres par Wi-Fi (OTA), sans câble.
 - Signer l'app Mac pour éviter l'avertissement au premier lancement.
 
 ## Points techniques à retenir

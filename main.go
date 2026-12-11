@@ -67,14 +67,18 @@ type Watch struct {
 	Last       *Message  `json:"last"`
 	Sim        bool      `json:"sim"`
 	Photo      string    `json:"photo"`
-	WiFi       []string  `json:"wifi,omitempty"` // noms des 3 réseaux mémorisés
-	Slot       int       `json:"slot"`           // réseau utilisé (0..2), -1 inconnu
-	RSSI       int       `json:"rssi"`           // signal Wi-Fi (dBm)
-	Lum        int       `json:"lum"`            // luminosité (%)
-	OTA        string    `json:"ota,omitempty"`  // état de la mise à jour en cours
-	Musician   bool      `json:"musician"`       // musicien : toujours à droite (Régie et page public)
-	Emo        *watchEmo `json:"emo,omitempty"`  // émoticônes dans la montre (nil : firmware sans émoticônes)
+	WiFi       []string  `json:"wifi,omitempty"`     // noms des 3 réseaux mémorisés
+	Slot       int       `json:"slot"`               // réseau utilisé (0..2), -1 inconnu
+	RSSI       int       `json:"rssi"`               // signal Wi-Fi (dBm)
+	Lum        int       `json:"lum"`                // luminosité (%)
+	OTA        string    `json:"ota,omitempty"`      // état de la mise à jour en cours
+	Musician   bool      `json:"musician"`           // musicien : toujours à droite (Régie et page public)
+	Emo        *watchEmo `json:"emo,omitempty"`      // émoticônes dans la montre (nil : firmware sans émoticônes)
+	Conflict   bool      `json:"conflict,omitempty"` // deux montres annoncent ce numéro
 	conn       *client
+	mac        string   // adresse de la montre connectée (firmware 0.4.2 et plus)
+	replacedAt int64    // dernière connexion remplacée par une autre (firmware sans adresse)
+	flapAt     int64    // deux remplacements rapprochés : sans doute deux montres avec ce numéro
 	emoCap     bool     // firmware avec émoticônes (0.4.0 et plus)
 	emoBase    []string // clés présentes dans les emplacements de base / imports (retour de la montre)
 	emoImp     []string
@@ -154,6 +158,7 @@ type Hub struct {
 	mu         sync.Mutex
 	watches    map[int]*Watch
 	viewers    map[*client]bool // admin + public
+	refused    map[*client]int  // montres refusées : leur numéro est déjà pris par une autre montre
 	installers map[*client]bool // pages /install ouvertes (installation USB active)
 	inst       *installer
 	history    []Message
@@ -168,7 +173,7 @@ type Hub struct {
 }
 
 func newHub(dataDir string) *Hub {
-	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, installers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
+	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, refused: map[*client]int{}, installers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
 	h.cfgPath = filepath.Join(dataDir, "improlex-config.json")
 	// Ancien nom (StageWatch) : on reprend les réglages
 	if old := filepath.Join(dataDir, "stagewatch-config.json"); fileExists(old) && !fileExists(h.cfgPath) {
@@ -178,7 +183,8 @@ func newHub(dataDir string) *Hub {
 	h.cfg = Config{Names: map[string]string{}, Photos: map[string]int64{}}
 	if b, err := os.ReadFile(h.cfgPath); err == nil {
 		if err := json.Unmarshal(b, &h.cfg); err != nil {
-			log.Printf("ATTENTION : %s illisible (%v) — noms et photos par défaut", h.cfgPath, err)
+			// le fichier va être réécrit : on en garde une copie, rien n'est perdu
+			log.Printf("ATTENTION : %s illisible (%v) — noms et photos par défaut ; copie gardée : %s", h.cfgPath, err, keepUnreadable(h.cfgPath, b))
 		}
 		if h.cfg.Names == nil {
 			h.cfg.Names = map[string]string{}
@@ -235,8 +241,7 @@ func (h *Hub) servePhotoAPI(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "image invalide", 400)
 			return
 		}
-		ct := http.DetectContentType(b)
-		if ct != "image/jpeg" && ct != "image/png" && ct != "image/webp" {
+		if !isImage(b) {
 			http.Error(w, "format non supporté", 400)
 			return
 		}
@@ -298,7 +303,7 @@ func enc(v any) []byte { b, _ := json.Marshal(v); return b }
 func (c *client) push(b []byte) {
 	select {
 	case c.send <- b:
-	default: // client trop lent : on le laisse tomber plutôt que bloquer le hub
+	default: // client trop lent (64 trames en attente) : cette trame est abandonnée plutôt que bloquer le hub
 	}
 }
 
@@ -317,8 +322,14 @@ func (h *Hub) stateLocked() map[string]any {
 	}
 	sort.Ints(ids)
 	list := make([]*Watch, 0, len(ids))
+	now := time.Now().UnixMilli()
 	for _, id := range ids {
-		list = append(list, h.watches[id])
+		w := h.watches[id]
+		w.Conflict = now-w.flapAt < 60000
+		list = append(list, w)
+	}
+	for _, id := range h.refused {
+		h.watches[id].Conflict = true
 	}
 	hist := h.history
 	if hist == nil {
@@ -360,6 +371,16 @@ func showTime(text string, late bool) int64 {
 
 func (h *Hub) animate() bool { return h.cfg.Animate == nil || *h.cfg.Animate }
 
+// Au moins une page public connectée (à appeler avec h.mu verrouillé)
+func (h *Hub) publicOpenLocked() bool {
+	for c := range h.viewers {
+		if c.role == "public" {
+			return true
+		}
+	}
+	return false
+}
+
 // Envoi d'un texte, ou d'une émoticône (emo = sa clé, text = son nom)
 func (h *Hub) sendMsg(targets []int, text, emo string) {
 	h.mu.Lock()
@@ -383,6 +404,11 @@ func (h *Hub) sendMsg(targets []int, text, emo string) {
 		h.animBusyUntil = start + dur + animGap
 	}
 	reveal := h.animate() && h.cfg.Reveal
+	if reveal && !h.publicOpenLocked() {
+		// Personne ne voit l'animation : retenir le message ne ferait que retarder les montres
+		reveal = false
+		h.logf("RÉVÉLATION ignorée : aucune page public ouverte, les montres reçoivent tout de suite")
+	}
 	landing := time.Duration(delay+dur) * time.Millisecond
 
 	h.nextID++
@@ -441,6 +467,27 @@ func ifs(cond bool, a, b string) string {
 const offlineNote = "  [montre hors ligne, sera livré à la reconnexion]"
 
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// cleanName : texte saisi sans espaces autour, max caractères au plus
+func cleanName(s string, max int) string {
+	r := []rune(strings.TrimSpace(s))
+	return string(r[:min(len(r), max)])
+}
+
+// isImage : photo acceptée (JPEG, PNG ou WebP)
+func isImage(b []byte) bool {
+	ct := http.DetectContentType(b)
+	return ct == "image/jpeg" || ct == "image/png" || ct == "image/webp"
+}
+
+// keepUnreadable : copie d'un fichier JSON illisible (édité à la main ?) avant qu'il soit réécrit avec les valeurs par défaut
+func keepUnreadable(path string, b []byte) string {
+	bad := strings.TrimSuffix(path, ".json") + ".illisible-" + time.Now().Format("20060102-150405") + ".json"
+	if err := os.WriteFile(bad, b, 0o644); err != nil {
+		return "impossible (" + err.Error() + ")"
+	}
+	return bad
+}
 
 // writeAtomic : écrit dans un fichier temporaire puis le renomme (jamais de fichier à moitié écrit)
 func writeAtomic(path string, b []byte) error {
@@ -531,26 +578,62 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	w := h.watches[id]
-	if w.conn != nil && w.conn != c {
-		// une autre montre avec le même ID : on garde la plus récente
-		h.logf("ATTENTION : deux montres annoncent l'ID %d, la plus récente remplace l'ancienne", id)
-		w.conn.conn.Close()
+	now := time.Now().UnixMilli()
+	// Même connexion, même numéro : la montre publie son nouvel état (luminosité, Wi-Fi), ce n'est pas une connexion
+	if w.conn == c {
+		w.FW = m.FW
+		w.WiFi, w.RSSI, w.Lum, w.Slot = m.WiFi, m.RSSI, m.Lum, -1
+		if m.Slot != nil {
+			w.Slot = *m.Slot
+		}
+		h.setPower(w, m, battery)
+		w.LastSeen = now
+		h.pushState()
+		return
 	}
+	delete(h.refused, c)
 	// La montre a changé de numéro (menu) sur la même connexion : on libère l'ancienne case
 	if old, ok := h.watches[c.id]; ok && c.id != id && old.conn == c {
 		old.conn = nil
 		old.Online = false
 		h.logf("CHANGEMENT de numéro : montre %d devient %d", c.id, id)
 	}
+	c.id = 0
+	if w.conn != nil {
+		switch {
+		case sim && !w.Sim:
+			// Le simulateur ne prend jamais la place d'une vraie montre
+			h.logf("SIMULATEUR : numéro %d déjà pris par une vraie montre, refusé", id)
+			c.push(enc(map[string]any{"type": "taken", "id": id}))
+			h.pushState()
+			return
+		case !sim && !w.Sim && m.MAC != "" && w.mac != "" && m.MAC != w.mac:
+			// Une autre montre a déjà ce numéro : on garde la première, la seconde l'affiche et attend un autre numéro
+			h.refused[c] = id
+			h.logf("ATTENTION : une deuxième montre (%s) annonce le numéro %d, déjà pris par %s : refusée", m.MAC, id, w.mac)
+			c.push(enc(map[string]any{"type": "taken", "id": id}))
+			h.pushState()
+			return
+		case !sim && !w.Sim && (m.MAC == "" || w.mac == ""):
+			// Firmware sans adresse : même montre qui revient, ou deux montres qui se chassent (remplacements rapprochés)
+			if now-w.replacedAt < 30000 {
+				w.flapAt = now
+			}
+			w.replacedAt = now
+			h.logf("ATTENTION : nouvelle connexion pour le numéro %d, l'ancienne est fermée (deux montres avec ce numéro ?)", id)
+		}
+		w.conn.conn.Close() // même montre qui revient (redémarrage), ou une vraie montre qui remplace le simulateur
+	}
 	c.id = id
 	w.conn = c
+	w.mac = m.MAC
 	w.Online = true
 	w.Sim = sim
-	w.FW = m.FW
 	// Nouvelle connexion : l'état de mise à jour précédent n'a plus de sens (la montre a redémarré)
-	if w.OTA != "" {
+	if w.OTA == "redémarrage…" || strings.HasPrefix(w.OTA, "mise à jour") {
 		h.logf("MISE À JOUR montre %d : terminée, firmware %s", id, m.FW)
 	}
+	w.FW = m.FW
 	w.OTA = ""
 	w.WiFi, w.RSSI, w.Lum, w.Slot = m.WiFi, m.RSSI, m.Lum, -1
 	if m.Slot != nil {
@@ -558,7 +641,7 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 	}
 	w.lastBatLog = 0
 	h.setPower(w, m, battery)
-	w.LastSeen = time.Now().UnixMilli()
+	w.LastSeen = now
 	h.logf("CONNEXION montre %d (%s)%s%s", id, w.Name, ifs(sim, " [simulateur]", ""),
 		ifs(m.FW != "", " firmware "+m.FW, ""))
 	// Émoticônes : la montre compare avec ce qu'elle a et télécharge ce qui manque (elle renvoie son état ensuite)
@@ -577,6 +660,10 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 func (h *Hub) watchGone(c *client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if _, ok := h.refused[c]; ok {
+		delete(h.refused, c)
+		h.pushState()
+	}
 	if w, ok := h.watches[c.id]; ok && w.conn == c {
 		w.conn = nil
 		w.Online = false
@@ -733,7 +820,8 @@ func fwVersion(b []byte) string {
 
 var upgrader = websocket.Upgrader{
 	ReadBufferSize: 1024, WriteBufferSize: 1024,
-	CheckOrigin: func(r *http.Request) bool { return true }, // réseau local fermé
+	// Origine vérifiée dans serveWS pour la Régie et l'installation ; les montres envoient « Origin: file:// »
+	CheckOrigin: func(r *http.Request) bool { return true },
 }
 
 type inMsg struct {
@@ -775,6 +863,7 @@ type inMsg struct {
 	Imp       []string        `json:"imp"`    // …et des emplacements d'imports ("" = libre)
 	Done      int             `json:"done"`   // montre : téléchargement en cours (images faites / à faire)
 	Total     int             `json:"total"`
+	MAC       string          `json:"mac"` // montre : adresse Wi-Fi (repère une même montre qui revient)
 }
 
 // Réseau saisi dans la page /install (keep : mot de passe vide = garder celui déjà enregistré)
@@ -798,13 +887,25 @@ func (h *Hub) resolveTargets(raw json.RawMessage) []int {
 	}
 	var ids []int
 	_ = json.Unmarshal(raw, &ids)
-	return ids
+	// sans doublon : un même destinataire deux fois figerait sa case sur la page public
+	seen, out := map[int]bool{}, ids[:0]
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 	role := r.URL.Query().Get("role")
 	if role != "watch" && role != "admin" && role != "public" && role != "install" {
 		http.Error(w, "role invalide", 400)
+		return
+	}
+	if (role == "admin" || role == "install") && !sameOrigin(r) {
+		http.Error(w, "connexion venue d'un autre site", http.StatusForbidden)
 		return
 	}
 	if (role == "admin" || role == "install") && !h.authed(r) {
@@ -963,8 +1064,7 @@ func (h *Hub) handle(c *client, m inMsg) {
 				h.cfg.Count = m.Count
 			}
 			if m.Title != nil {
-				t := []rune(strings.TrimSpace(*m.Title))
-				h.cfg.PublicTitle = string(t[:min(len(t), 80)])
+				h.cfg.PublicTitle = cleanName(*m.Title, 80)
 			}
 			if m.Margin != nil {
 				h.cfg.PublicMargin = max(0, min(15, *m.Margin))
@@ -981,11 +1081,7 @@ func (h *Hub) handle(c *client, m inMsg) {
 		case "rename":
 			h.mu.Lock()
 			if w, ok := h.watches[m.ID]; ok {
-				name := []rune(m.Name)
-				if len(name) > 40 {
-					name = name[:40]
-				}
-				h.cfg.Names[strconv.Itoa(m.ID)] = string(name)
+				h.cfg.Names[strconv.Itoa(m.ID)] = cleanName(m.Name, 40)
 				w.Name = h.nameOf(m.ID)
 				if m.Musician != nil {
 					h.setMusician(m.ID, *m.Musician)

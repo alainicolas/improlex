@@ -26,6 +26,8 @@ Premier lancement : macOS → clic droit › Ouvrir (app non signée). Windows �
 Jusqu’à 14 montres (IDs 1 à 14) ; la Régie choisit combien sont affichées. Disposition commune à la Régie et à la page public (`showLayout`
 dans `web/common.js`) : nombre impair → la dernière case en demi-ligne à droite ; les montres marquées **musicien** (✎, une ou plusieurs)
 sont toujours le plus à droite, avec une note de musique et un battement léger tant que leur message est affiché.
+Deux montres sur le même numéro : la première garde sa place, la seconde affiche « Numéro déjà pris » (firmware 0.4.2) et la Régie
+signale « numéro en double ». Le simulateur ne prend jamais la place d'une vraie montre.
 Les noms, photos et le musicien sont enregistrés dans `improlex-config.json` et `photos/`, les **setups** (spectacles préparés, photos incluses) dans `setups/`,
 l'historique dans `logs/`, à côté de l'exécutable (Mac : `Documents/Improlex`).
 
@@ -33,13 +35,21 @@ Mot de passe : demandé pour toutes les pages sauf `/public` (cookie de session)
 dans `improlex-config.json` et reste valable après une relance. Oublié : lancer une fois avec `-reset-password` (remet « improlex »). Mode **Show** (Régie) : masque et verrouille
 tout ce qui ne sert pas pendant le spectacle (réglages, ✎, setups, liens) ; l'historique se replie à part.
 
-## Protocole (JSON sur WebSocket `/ws?role=watch|admin|public`)
-- montre → serveur : `{type:"hello",id,battery,emoCap}` · `{type:"hb",battery}` · `{type:"ack",msgId}` · `{type:"nack",msgId}` (émoticône absente) · `{type:"emo-state",base,imp,done,total,err}`
-- serveur → montre : `{type:"msg",msgId,text}` (96 caractères max, affichés sur une grille fixe de 12 × 8) · `{type:"img",msgId,key}` · `{type:"clear"}` · `{type:"emo-sync",bank,base,keys}` · `{type:"emo-wipe"}`
-- admin → serveur : `{type:"send",targets:[1,3]|"all",text}` ou `{type:"send",targets,emo:id}` · `{type:"clear",targets}` · `{type:"rename",id,name,musician}` · `{type:"display",count,title,margin,shortcuts,emoOn}` · `{type:"emo-wipe",targets}` ; photo : `POST|DELETE /api/photo?id=N` ; setups : `/api/setups` ; émoticônes : `/api/emo`
-- serveur → admin/public : `state`, `message`, `ack`, `cleared`
+## Protocole (JSON sur WebSocket `/ws?role=watch|admin|public|install`)
+- montre → serveur : `{type:"hello",id,battery,mv,chg,usb,fw,mac,wifi,slot,rssi,lum,emoCap}` (renvoyé sur la même connexion quand la luminosité ou un Wi-Fi change)
+  · `{type:"hb",battery,mv,chg,usb,rssi}` · `{type:"ack",msgId}` · `{type:"nack",msgId}` (émoticône absente) · `{type:"emo-state",base,imp,done,total,err}`
+  · `{type:"ota",state,pct,err}` · `{type:"wifi-refused"}`
+- serveur → montre : `{type:"msg",msgId,text}` (96 caractères max, affichés sur une grille fixe de 12 × 8) · `{type:"img",msgId,key}` · `{type:"clear"}`
+  · `{type:"emo-sync",bank,base,keys}` · `{type:"emo-wipe"}` · `{type:"wifi",slot,ssid,pass}` · `{type:"lum",value}` · `{type:"ota"}` (la montre télécharge `/firmware.bin`)
+  · `{type:"taken",id}` (numéro déjà pris par une autre montre, ou simulateur refusé)
+- admin → serveur : `{type:"send",targets:[1,3]|"all",text}` ou `{type:"send",targets,emo:id}` · `{type:"clear",targets}` · `{type:"rename",id,name,musician}`
+  · `{type:"settings",animate,reveal}` · `{type:"display",count,title,margin,shortcuts,emoOn}` · `{type:"emo-wipe",targets}` · `{type:"wifi",targets,slot,ssid,pass}`
+  · `{type:"lum",targets,value}` · `{type:"ota",targets}` ; photo : `POST|DELETE /api/photo?id=N` ; setups : `/api/setups` ; émoticônes : `/api/emo` ; firmware : `/api/firmware`
+- serveur → admin/public : `state`, `send` (envoi à animer), `ack`, `cleared`
+- installation → serveur : `{type:"install-wifi",nets}` · `{type:"install-retry",port}` ; serveur → installation : `install`, `install-error`
 
-Un message non confirmé est renvoyé automatiquement quand la montre se reconnecte.
+Un message non confirmé est renvoyé automatiquement quand la montre se reconnecte (la montre ne revibre pas pour un message déjà affiché).
+La Régie et l'installation refusent les connexions venues d'une page d'un autre site.
 
 ## Émoticônes
 Images 240 × 240 en couleur, envoyées à la place du texte : bouton **Émoticônes** à côté du message → grille de la banque active →
@@ -58,13 +68,14 @@ l'image prend la place du texte → Entrée ou Envoyer. Jamais d'image et de tex
 
 ## Animation de la page public (options dans l'admin, sous le message)
 - **Animation public** (activée par défaut) : à chaque envoi, le message apparaît en grand au centre avec les photos des destinataires (durée selon la longueur : 2,5 s + 0,45 s par mot, de 3,5 à 12 s), puis vole vers leurs cases et s’y pose. Chaque message a sa couleur (palette de 8 qui tourne). La case est allumée à cette couleur pendant 20 s, puis en garde un contour atténué jusqu’à 1 min, puis repasse au gris (ou dès « Effacer l’écran »). Les envois rapprochés passent en file, et la révélation est raccourcie quand il y a du retard.
-- **Révélation public** (désactivée par défaut) : la montre reçoit le message seulement quand il atterrit sur l'écran public. Dans l'admin, la case affiche « ⏳ révélation » en attendant. « Effacer l'écran » annule une révélation en cours.
-- Le serveur planifie la file et envoie à la page public `{type:"send",batch:{id,to,text,delay,dur,reveal}}`. Réglages côté admin : `{type:"settings",animate,reveal}` (enregistrés dans `improlex-config.json`).
+- **Révélation public** (désactivée par défaut) : la montre reçoit le message seulement quand il atterrit sur l'écran public. Dans l'admin, la case affiche « révélation… » en attendant. Sans page public ouverte, le message part tout de suite (personne ne verrait l'animation).
+- « Effacer l'écran » annule aussi l'animation en attente ou en cours sur la page public (la salle ne voit pas le message effacé).
+- Le serveur planifie la file et envoie à la page public `{type:"send",batch:{id,to,text,emo,delay,dur,show,reveal}}`. Réglages côté admin : `{type:"settings",animate,reveal}` (enregistrés dans `improlex-config.json`).
 
 ## Firmware des montres
 Montres neuves : page **Installation USB** d'Improlex (Mac et Windows). Le firmware ne contient aucun mot de passe : les Wi-Fi saisis
 dans la page sont écrits dans la montre pendant l'installation. Détails : `firmware/README.md`.
 
 ## Développer
-`go run .` · build : `./build.sh` (Go ≥ 1.22).
+`go run .` · build : `./build.sh` (Go 1.27.3 ou plus, voir `go.mod`). Avec `go run .`, les réglages (dont les mots de passe Wi-Fi) sont écrits à la racine du dépôt : ignorés par git.
 Nouvelle release : `./release/make-release.sh 0.3.0` (mode d'emploi publié : `release/NOTES.md`).

@@ -61,6 +61,8 @@ volatile bool pmuIrq = false;
 bool hasDrv = false;
 uint8_t curBright = 0;
 int lumPct = 100;            // luminosité réglée depuis l'admin (10..100 %), appliquée à tous les niveaux
+bool idTaken = false;        // le serveur refuse ce numéro : une autre montre l'utilise déjà
+long long lastMsgId = 0;     // dernier message affiché : renvoyé après un accusé perdu, il n'est pas revibré
 
 // Wi-Fi : 3 réseaux mémorisés (préférences), écrits par l'installation USB ou depuis l'admin.
 String wifiSsid[3], wifiPass[3];
@@ -75,7 +77,7 @@ uint32_t wifiTryAt = 0;
 const int COLS = 12, ROWS = 8, CELL_W = 19, CELL_H = 27, GRID_X = 6, GRID_Y = 22;
 
 const uint16_t C_BG = TFT_BLACK, C_TXT = TFT_WHITE, C_MUT = 0x7BEF, C_OK = 0x3E6F, C_BAD = 0xF2AA, C_ACC = 0xFE87;
-const int W = 240, H = 240, MARGIN = 6, TOPBAR = 18;
+const int W = 240, H = 240, MARGIN = 6;
 
 // ---------- Matériel ----------
 void IRAM_ATTR onPmu() { pmuIrq = true; }
@@ -282,7 +284,7 @@ void drawTopBar() {
   u8f.setForegroundColor(C_ACC);
   u8f.setCursor(MARGIN, 14);
   u8f.print(String(watchId));
-  frame.fillCircle(30, 9, 3, wsConnected ? C_OK : C_BAD);
+  frame.fillCircle(30, 9, 3, wsConnected && !idTaken ? C_OK : C_BAD);
   int b = batteryPercent();
   if (b >= 0) {
     String s = String(b) + "%";
@@ -365,12 +367,30 @@ void drawMenu() {
   u8f.setCursor((W - u8f.getUTF8Width(b)) / 2, 220); u8f.print(b);
 }
 
+// Numéro refusé par le serveur (une autre montre l'a déjà) : à changer avec la couronne
+void drawTaken() {
+  drawTopBar();
+  u8f.setFont(u8g2_font_helvB14_tf);
+  u8f.setForegroundColor(C_BAD);
+  const char* t = "Numero deja pris";
+  u8f.setCursor((W - u8f.getUTF8Width(t)) / 2, 70); u8f.print(t);
+  u8f.setFont(u8g2_font_fub42_tf);
+  u8f.setForegroundColor(C_ACC);
+  String s = String(watchId);
+  u8f.setCursor((W - u8f.getUTF8Width(s.c_str())) / 2, 150); u8f.print(s);
+  u8f.setFont(u8g2_font_helvR10_tf);
+  u8f.setForegroundColor(C_MUT);
+  const char* a = "appui long : changer";
+  u8f.setCursor((W - u8f.getUTF8Width(a)) / 2, 210); u8f.print(a);
+}
+
 void render() {
   frame.fillSprite(C_BG);
   u8f.begin(frame);
   u8f.setFontMode(1);
   if (menuMode) drawMenu();
   else if (millis() < infoUntil) drawInfo();
+  else if (idTaken) drawTaken();
   else if (curEmo >= 0 && drawEmo(curEmo)) {}  // émoticône : plein écran, sans barre du haut
   else { drawTopBar(); drawMessage(); }
   frame.pushSprite(0, 0);
@@ -390,6 +410,7 @@ void sendHello() {
   d["rssi"] = WiFi.RSSI();
   d["lum"] = lumPct;
   d["emoCap"] = emoPart != nullptr;  // le serveur répond par la liste des émoticônes à avoir (emo-sync)
+  d["mac"] = WiFi.macAddress();      // distingue une montre qui revient d'une autre montre avec le même numéro
   wsSend(d);
 }
 bool otaRequested = false, otaRunning = false;
@@ -458,7 +479,8 @@ void wifiTick() {
 // ---------- Émoticônes : téléchargement ----------
 // Le serveur envoie {type:"emo-sync", bank, base:[36 clés], keys:[clés de la banque active]} à la connexion et à
 // chaque changement. La montre télécharge ce qui lui manque (GET /emo/<clé>.bin), une image après l'autre, par petits
-// morceaux dans loop() : les messages restent prioritaires (au pire quelques dizaines de ms de retard).
+// morceaux dans loop() : les messages restent prioritaires (au pire quelques dizaines de ms de retard ; jusqu'à 1 s
+// si le serveur ne répond pas à l'ouverture d'un téléchargement).
 // Elle renvoie {type:"emo-state", base, imp, done, total, err} après chaque image.
 String emoBank = "";                 // banque active (écran d'info)
 String wantBase[EMO_BASE];           // clés attendues dans les emplacements de base
@@ -541,7 +563,7 @@ void emoTick() {
     if ((int32_t)(millis() - dlRetryAt) < 0) return;
     emoForget(j.slot);
     dlErased = EMO_SECTOR; dlPos = 0; dlHead = "";
-    if (!dlCli.connect(serverHost.c_str(), serverPort, 3000)) { dlFail("serveur injoignable"); return; }
+    if (!dlCli.connect(serverHost.c_str(), serverPort, 1000)) { dlFail("serveur injoignable"); return; }
     dlCli.printf("GET /emo/%s.bin HTTP/1.0\r\nHost: %s\r\n\r\n", j.key.c_str(), serverHost.c_str());
     mbedtls_sha256_init(&dlSha); mbedtls_sha256_starts_ret(&dlSha, 0);
     dlState = DL_HEAD; dlAt = millis();
@@ -642,7 +664,7 @@ void doOta() {
 void onWs(WStype_t type, uint8_t* payload, size_t len) {
   switch (type) {
     case WStype_CONNECTED:
-      wsConnected = true; LOG("WS connecté\n"); sendHello(); emoSendState(); render(); break;
+      wsConnected = true; idTaken = false; LOG("WS connecté\n"); sendHello(); emoSendState(); render(); break;
     case WStype_DISCONNECTED:
       dlStop();   // reprise à la reconnexion (le serveur renvoie emo-sync)
       if (wsConnected) { wsConnected = false; LOG("WS déconnecté\n"); render(); } break;
@@ -652,6 +674,10 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
       const char* t = d["type"] | "";
       if (otaRunning) return;  // mise à jour en cours : on ignore tout
       if (!strcmp(t, "msg")) {
+        long long id = d["msgId"] | 0LL;
+        JsonDocument a; a["type"] = "ack"; a["msgId"] = id;
+        if (id && id == lastMsgId) { wsSend(a); return; }   // déjà affiché (accusé perdu) : on confirme sans revibrer
+        lastMsgId = id;
         buzzMessage();
         curText = String(d["text"] | "");
         curText.trim();
@@ -660,19 +686,23 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
         screenWake();
         setBrightness(BRIGHT_FULL);
         render();
-        JsonDocument a; a["type"] = "ack"; a["msgId"] = d["msgId"]; wsSend(a);
+        wsSend(a);
       } else if (!strcmp(t, "img")) {
         // Émoticône : affichée seulement si elle est dans la montre ; sinon rien (ni vibration ni affichage)
+        long long id = d["msgId"] | 0LL;
         int slot = emoFind(d["key"] | "");
-        JsonDocument a; a["msgId"] = d["msgId"];
+        JsonDocument a; a["msgId"] = id;
         if (slot < 0) { a["type"] = "nack"; wsSend(a); return; }
+        a["type"] = "ack";
+        if (id && id == lastMsgId) { wsSend(a); return; }   // déjà affichée (accusé perdu) : on confirme sans revibrer
+        lastMsgId = id;
         buzzMessage();
         curEmo = slot; curText = "";
         msgAt = millis(); infoUntil = 0;
         screenWake();
         setBrightness(BRIGHT_FULL);
         render();
-        a["type"] = "ack"; wsSend(a);
+        wsSend(a);
       } else if (!strcmp(t, "emo-sync")) {
         emoBank = String(d["bank"] | "");
         JsonArray b = d["base"], k = d["keys"];
@@ -700,8 +730,11 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
         sendHello();
       } else if (!strcmp(t, "ota")) {
         otaRequested = true;   // exécutée par loop()
+      } else if (!strcmp(t, "taken")) {
+        // Une autre montre a déjà ce numéro : le serveur garde la première, celle-ci l'affiche
+        idTaken = true; buzzShort(); render();
       } else if (!strcmp(t, "clear")) {
-        curText = ""; curEmo = -1; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
+        curText = ""; curEmo = -1; lastMsgId = 0; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
       }
       break;
     }
@@ -764,6 +797,7 @@ void handleButton() {
       menuMode = false;
       if (menuId != watchId) {
         watchId = menuId;
+        idTaken = false;
         prefs.putInt("id", watchId);
         if (wsConnected) sendHello();  // le serveur rattache la montre au nouvel ID
       }

@@ -1,14 +1,18 @@
-// Connexion WebSocket avec reconnexion automatique
+// Connexion WebSocket avec reconnexion automatique ; pause() la ferme sans se reconnecter, resume() la rouvre
 function connectWS(role, onMsg, onStatus) {
-  let ws, timer;
-  const api = { send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true } return false } };
+  let ws, timer, paused = false;
+  const api = {
+    send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true } return false },
+    pause() { paused = true; clearTimeout(timer); if (ws) ws.close() },
+    resume() { if (paused) { paused = false; open() } },
+  };
   function open() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}/ws?role=${role}`);
-    ws.onopen = () => { onStatus && onStatus(true); api.onopen && api.onopen() };
-    ws.onmessage = e => { try { onMsg(JSON.parse(e.data)) } catch (err) { console.error(err) } };
-    ws.onclose = () => { onStatus && onStatus(false); clearTimeout(timer); timer = setTimeout(open, 1000) };
-    ws.onerror = () => ws.close();
+    const s = ws = new WebSocket(`${proto}://${location.host}/ws?role=${role}`);
+    s.onopen = () => { if (s === ws) { onStatus && onStatus(true); api.onopen && api.onopen() } };
+    s.onmessage = e => { try { onMsg(JSON.parse(e.data)) } catch (err) { console.error(err) } };
+    s.onclose = () => { if (s !== ws) return; onStatus && onStatus(false); clearTimeout(timer); if (!paused) timer = setTimeout(open, 1000) };
+    s.onerror = () => s.close();
   }
   open();
   return api;
@@ -19,6 +23,9 @@ function loginGuard(next) {
   if (Date.now() - loginCheckAt < 3000) return; loginCheckAt = Date.now();
   fetch('/api/info').then(r => { if (r.status === 401) location.href = '/login?next=' + encodeURIComponent(next) }).catch(() => {});
 }
+const $ = id => document.getElementById(id);
+// Initiales : « Alain Nicolas » → AN ; « Participant 12 » → P12 (un numéro est gardé en entier)
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
 function hhmm(ms) { return new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }
 

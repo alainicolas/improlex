@@ -57,7 +57,7 @@ Mot de passe demandé à l'ouverture : **improlex** (à changer dans la Régie, 
 |---|---|
 | **Régie** (s'ouvre toute seule) | Choisir un ou plusieurs participants, taper le message (il doit tenir sur l'écran de la montre ; le compteur le dit), Entrée pour envoyer. Bouton **Émoticônes** à côté du message : une image à la place du texte. Raccourcis : **1–9** = choisir une montre (**10–14** : taper les deux chiffres), **0** = toutes, **Échap** = aucune. ✎ sur une case : nom, photo, musicien. |
 | **Public** (lien en haut de la Régie) | À mettre sur l'écran ou le projecteur de la salle. **Double-clic = plein écran.** |
-| **Simulateur** (lien en haut de la Régie) | Des montres virtuelles, **pour faire une démo sans les vraies montres**. |
+| **Simulateur** (Réglages › Simulateur) | Des montres virtuelles, **pour faire une démo sans les vraies montres**. |
 
 ### Préparer un spectacle
 1. **Montres affichées** (en haut de la Régie) : le nombre de participants, musicien compris.

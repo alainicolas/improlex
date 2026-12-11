@@ -4,3 +4,9 @@ stagewatch-config.json
 photos/
 .DS_Store
 emoticones/
+# Données créées par « go run . » à la racine (mots de passe Wi-Fi, secret de session, photos)
+improlex-config.json
+improlex-config.*.json
+setups/
+/firmware.bin
+*.tmp

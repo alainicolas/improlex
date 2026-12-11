@@ -80,9 +80,24 @@ func (h *Hub) setSession(w http.ResponseWriter) {
 		SameSite: http.SameSiteLaxMode, MaxAge: 90 * 24 * 3600})
 }
 
-// protect : page → redirection vers /login ; API → 401
+// sameOrigin : la requête vient d'une page servie par Improlex, ou d'un client sans navigateur (pas d'en-tête Origin).
+// Sinon, mot de passe désactivé, n'importe quelle page web ouverte sur le laptop pourrait piloter la Régie.
+func sameOrigin(r *http.Request) bool {
+	o := r.Header.Get("Origin")
+	if o == "" {
+		return true
+	}
+	u, err := url.Parse(o)
+	return err == nil && u.Host == r.Host
+}
+
+// protect : page → redirection vers /login ; API → 401. Modification venue d'un autre site → 403.
 func (h *Hub) protect(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !sameOrigin(r) {
+			http.Error(w, `{"error":"requête venue d'un autre site"}`, http.StatusForbidden)
+			return
+		}
 		if h.authed(r) {
 			next(w, r)
 			return
@@ -99,7 +114,7 @@ func (h *Hub) protect(next http.HandlerFunc) http.HandlerFunc {
 func (h *Hub) serveLogin(page http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		next := r.FormValue("next")
-		if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
+		if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.Contains(next, `\`) { // « /\site » = « //site »
 			next = "/admin"
 		}
 		if r.Method != http.MethodPost {
