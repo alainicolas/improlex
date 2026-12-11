@@ -427,12 +427,16 @@ function status(w) {
   return ['ok', 'Connectée'];
 }
 const batText = w => w.battery >= 0 ? w.battery + ' %' : '';
+// L'état arrive à chaque battement de chaque montre (~1 fois par seconde) : on ne réécrit une zone que si elle a changé.
+// Sinon un clic tombé entre l'appui et le relâchement serait perdu (l'élément appuyé aurait été remplacé).
+const drawn = {};
+function setHTML(el, html) { if (drawn[el.id] === html) return false; drawn[el.id] = html; el.innerHTML = html; return true }
 function render() {
   for (const id of [...sel]) if (!isShown(id)) sel.delete(id);
   const list = shown(), L = layoutNow();
   sizeGrid(L);
   const place = id => { const p = L.pos[id]; return p ? `grid-column:${p.col};grid-row:${p.span > 1 ? p.row + ' / span ' + p.span + ';align-self:center' : p.row}` : '' };
-  $('grid').innerHTML = list.map(w => `
+  const gridHtml = list.map(w => `
     <div class="w ${sel.has(w.id) ? 'sel' : ''} ${w.online ? '' : 'off'} ${w.musician ? 'mus' : ''}" data-id="${w.id}" style="${place(w.id)}">
       <button class="edit" data-edit="${w.id}" title="Nom, photo, musicien">${ICON.edit}</button>
       <div class="top">
@@ -443,13 +447,13 @@ function render() {
       <div class="last ${w.last ? '' : 'empty'}">${w.last ? (w.last.emo ? `<img src="/emo/${w.last.emo}.png" alt="" title="${esc(w.last.text)}">` : `<div class="tgrid" data-txt="${esc(w.last.text)}"></div>`) : w.id}</div>
       <div class="lt">${w.last ? `<span>${hhmm(w.last.time)}</span><span>${w.last.missing ? '<span class="st bad" title="La montre n\'a pas cette émoticône : elle n\'a rien affiché">✗ absente</span>' : w.last.acked ? '<span class="st ok">✓ reçu</span>' : w.last.pending ? '<span class="st wait">révélation…</span>' : '<span class="st wait">… envoi</span>'}</span>` : '&nbsp;'}</div>
     </div>`).join('');
-  $('grid').querySelectorAll('.tgrid[data-txt]').forEach(g => renderGrid(g, g.dataset.txt));
+  if (setHTML($('grid'), gridHtml)) $('grid').querySelectorAll('.tgrid[data-txt]').forEach(g => renderGrid(g, g.dataset.txt));
   // Montres connectées mais au-delà du nombre affiché : on le signale (elles ne reçoivent rien d'ici)
   const extra = state.watches.filter(w => w.online && w.id > count()).map(w => w.id);
   $('extra').textContent = extra.length ? `Connectée${extra.length > 1 ? 's' : ''} mais non affichée${extra.length > 1 ? 's' : ''} : ${extra.join(', ')}` : '';
   const byId = Object.fromEntries(state.watches.map(w => [w.id, w]));
-  $('hist').innerHTML = (state.history || []).slice().reverse().map(h => `
-    <div class="h"><div class="t">${hhmm(h.time)} → ${esc(byId[h.to]?.name || h.to)} ${h.missing ? '<span style="color:var(--bad)">✗ absente</span>' : h.acked ? '✓' : '<span style="color:var(--warn)">…</span>'}</div>${h.emo ? `<img src="/emo/${h.emo}.png" alt="">` : ''}${esc(h.text)}</div>`).join('') || '<div class="hint">Rien encore.</div>';
+  setHTML($('hist'), (state.history || []).slice().reverse().map(h => `
+    <div class="h"><div class="t">${hhmm(h.time)} → ${esc(byId[h.to]?.name || h.to)} ${h.missing ? '<span style="color:var(--bad)">✗ absente</span>' : h.acked ? '✓' : '<span style="color:var(--warn)">…</span>'}</div>${h.emo ? `<img src="/emo/${h.emo}.png" alt="">` : ''}${esc(h.text)}</div>`).join('') || '<div class="hint">Rien encore.</div>');
   updateCompose();
   if (!$('emoGrid').hidden) renderEmoGrid(true);  // ⚠ à jour selon les montres sélectionnées
 }
@@ -537,13 +541,13 @@ const emoItems = () => (state.emo && state.emo.items) || [];
 const emoLacking = id => shown().filter(w => sel.has(w.id) && w.online && !w.sim && (!w.emo || (w.emo.missing || []).includes(id)));
 function renderEmoGrid(keepFocus) {
   const items = emoItems(), g = $('emoGrid');
-  g.innerHTML = `<div class="head"><span>Banque <b>${esc(state.emo?.bank?.name || '')}</b></span><span>flèches + Entrée · Échap</span></div>` +
+  const changed = setHTML(g, `<div class="head"><span>Banque <b>${esc(state.emo?.bank?.name || '')}</b></span><span>flèches + Entrée · Échap</span></div>` +
     (items.some(Boolean) ? items.map((it, i) => {
       if (!it) return '<span class="gap"></span>';
       const lack = emoLacking(it.id);
       return `<button class="e" data-i="${i}" title="${esc(it.name)}${lack.length ? ' · absente de : ' + esc(lack.map(w => w.name).join(', ')) : ''}"><img src="/emo/${it.key}.png" alt="">${lack.length ? '<span class="warn">!</span>' : ''}</button>`;
-    }).join('') : '<div class="hint" style="grid-column:1/-1;width:300px">Banque vide : Réglages › Émoticônes.</div>');
-  if (keepFocus && emoIdx >= 0) focusEmo(emoIdx);
+    }).join('') : '<div class="hint" style="grid-column:1/-1;width:300px">Banque vide : Réglages › Émoticônes.</div>'));
+  if (changed && keepFocus && emoIdx >= 0) focusEmo(emoIdx);
 }
 function focusEmo(i) { const b = $('emoGrid').querySelector(`[data-i="${i}"]`); if (b) { emoIdx = i; b.focus({ preventScroll: true }) } }
 function openEmo() {
@@ -622,7 +626,7 @@ function renderSettings() {
   if (!document.body.classList.contains('setup')) return;
   const rows = state.watches.filter(w => w.online || w.id <= count());
   for (const id of [...cfgSel]) if (!rows.some(w => w.id === id)) cfgSel.delete(id);
-  $('cRows').innerHTML = rows.map(w => {
+  setHTML($('cRows'), rows.map(w => {
     const net = w.online && !w.sim && w.slot >= 0 && w.wifi ? (w.slot + 1) + ' · ' + esc(w.wifi[w.slot]) : '—';
     return `<tr class="${w.online ? '' : 'off'} ${cfgSel.has(w.id) ? 'selrow' : ''}" data-id="${w.id}">
       <td><input type="checkbox" ${cfgSel.has(w.id) ? 'checked' : ''}></td><td>${w.id}</td><td>${w.musician ? '♪ ' : ''}${esc(w.name)}</td>
@@ -630,7 +634,7 @@ function renderSettings() {
       <td>${w.online ? batText(w) + (w.mv ? ' · ' + (w.mv / 1000).toFixed(2) + ' V' : '') + (w.usb ? ' · câble' : '') : '—'}</td>
       <td>${w.online ? esc(w.fw || '?') : '—'}</td><td>${emoCell(w)}</td><td>${net}</td><td>${w.online && w.rssi ? w.rssi + ' dBm' : '—'}</td><td>${w.online && w.lum ? w.lum + ' %' : '—'}</td>
       <td class="hint">${w.online && !w.sim ? (w.wifi || []).map((n, i) => (i + 1) + '. ' + (n ? esc(n) : '—')).join('  ') : ''}</td></tr>`;
-  }).join('');
+  }).join(''));
   $('cAll').checked = rows.length > 0 && rows.every(w => cfgSel.has(w.id));
 }
 // Émoticônes dans la montre : banque active (présentes / total) et place prise par les imports
