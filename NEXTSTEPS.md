@@ -1,86 +1,53 @@
 # Improlex : prochaines étapes
 
-État au 11/12/2026 : serveur, Régie (ordinateur et téléphone), page public, simulateur et installation USB **terminés** (revue de code complète faite).
-Firmware testé sur la 1re montre (flash, connexion, messages, vibration). **Pas encore testés sur une vraie montre** : les émoticônes (0.4.0)
-et le firmware 0.4.2 (numéro en double, reconnexion plus rapide quand le serveur ne répond plus).
+## État (11/12/2026, version 0.4.3)
 
----
+- **Terminés** : serveur, Régie (ordinateur et téléphone), page public, simulateur, installation USB. Revue de code complète faite.
+- **Firmware 0.4.2** : testé sur la 1re montre pour le flash, la connexion, les messages et la vibration (3 × 0,4 s à 50 %, validée).
+- **Jamais testés sur une vraie montre** : les émoticônes (0.4.0) et les nouveautés de la 0.4.2.
 
-## 0. Pour se rafraîchir la mémoire (5 min)
-- Lancer `dist/Improlex-mac-arm64` (clic droit › Ouvrir la 1re fois), puis ouvrir `/sim` et `/public`.
-- Vue d'ensemble : `README.md`. Firmware : `firmware/README.md`.
-- Outils déjà installés sur le Mac : Go (Homebrew) et PlatformIO (`~/.pio-venv/bin/pio`).
-  Sur un autre ordi : `brew install go` et `python3 -m venv ~/.pio-venv && ~/.pio-venv/bin/pip install platformio`.
+## À tester sur une vraie montre
 
-## 1. Routeur Wi-Fi
-- [ ] Le configurer avec un SSID et un mot de passe dédiés (ex. `Improlex`), **en 2,4 GHz** (l'ESP32 ne fait pas le 5 GHz).
-- [ ] Pas besoin d'Internet, ni d'IP fixe : les montres trouvent le laptop toutes seules (annonce UDP sur le port 47808).
-- [ ] Saisir le SSID et le mot de passe dans Improlex, page **Installation USB** (ils restent sur le laptop, jamais dans le firmware).
-- Si l'isolation des clients (« AP isolation ») est active, la désactiver : sinon les montres ne voient pas le laptop.
-- **Sans routeur** : ça marche aussi sur n'importe quel Wi-Fi 2,4 GHz (chez soi, la salle, ou le partage de connexion d'un téléphone ; sur iPhone, activer « Optimiser la compatibilité »), tant que le laptop et les montres sont sur le **même réseau**.
-  Ça peut bloquer sur : les Wi-Fi invités ou d'hôtel (isolation des clients), une page de connexion, un Wi-Fi d'entreprise (identifiant personnel), un réseau qui bloque l'annonce UDP (dans ce cas, mettre l'IP du laptop dans `SERVER_FALLBACK_HOST`), ou un réseau saturé.
-  Jusqu'à 3 réseaux par montre : écrits à l'installation USB, puis modifiables sans câble (Réglages).
+Réglages de base (`firmware/src/main.cpp`, `config.h`) :
+- [ ] Orientation du texte : `tft.setRotation(2)`, essayer 0 à 3 si besoin.
+- [ ] Couleurs : si elles sont inversées, retirer `-DTFT_INVERSION_ON=1` dans `platformio.ini`.
+- [ ] Couronne : appui court = écran d'info, appui long = menu du numéro.
+- [ ] Batterie : le pourcentage s'affiche dans la Régie.
+- [ ] Lisibilité à bout de bras sous un éclairage fort (`BRIGHT_*`).
+- [ ] Grille 12 × 8 : les accents ne débordent pas.
+- [ ] Coupure : routeur éteint 30 s puis rallumé, la montre se reconnecte seule.
 
-## 2. Première montre (une soirée)
-- [x] Brancher la montre, puis `cd firmware && ~/.pio-venv/bin/pio run -e twatch -t upload`.
-      ✅ Fait sur la montre 1 : flash OK **sans ouvrir la montre** (elle doit juste être allumée et réveillée). Connexion au serveur et 1er message ✓ reçu.
-- [ ] Si l'écran reste noir ou affiche n'importe quoi : passer en `twatch-debug` et lire les logs avec `pio device monitor`.
-- [ ] **Vérifications et réglages** (tout est dans `firmware/src/main.cpp` / `config.h`) :
-  - [ ] Orientation du texte : `tft.setRotation(2)` → essayer 0 à 3.
-  - [ ] Couleurs inversées : retirer `-DTFT_INVERSION_ON=1` dans `platformio.ini`.
-  - [x] Vibration : **3 impulsions de 0,4 s à 50 %** (validé : bien sentie, peu audible). À pleine puissance, le boîtier résonne et ça s'entend. Réglages `BUZZ_*` dans `config.h`, avec coupure de sécurité à 3 s.
-  - [ ] Couronne : appui court = écran d'info, appui long = menu du numéro.
-  - [ ] Batterie : le pourcentage s'affiche dans l'admin.
-  - [ ] Lisibilité à bout de bras, sous un éclairage fort. Luminosités : `BRIGHT_*` dans `config.h`.
-  - [ ] Grille de texte 12 × 8 (police `u8g2_font_inb21_mf`, cases de 19 × 27 px) : vérifier que les accents ne débordent pas.
-- [ ] Laptop **sur le routeur** : la montre passe au vert dans l'admin. Envoyer un message et vérifier vibration → affichage → ✓ reçu.
-- [ ] Tester la coupure : éteindre le routeur 30 s puis le rallumer → la montre doit se reconnecter seule.
+Émoticônes (0.4.0) :
+- [ ] Après la mise à jour, « Base 24/24 ✓ » dans Réglages › Montres au bout d'environ 1 min.
+- [ ] Couleurs justes (sinon : ordre des octets dans `emoRGB565`, `emoticones.go`), plein écran, vibrations.
+- [ ] Un texte envoyé pendant le premier téléchargement arrive sans retard visible.
+- [ ] Image importée, ajoutée à une banque active : téléchargée. « Vider les imports », puis retéléchargement.
+- [ ] La note de « Chanté » (gris foncé sur noir) se voit à bout de bras ; sinon la remplacer dans `emoticones-base/base.json`.
 
-### Leçons de la 1re montre
-- **Pas de VPN** sur le laptop pendant un spectacle : il coupe le réseau local, et les montres ne voient plus le serveur. Si un VPN est indispensable, il doit autoriser l'accès au réseau local.
-- La montre doit être **réveillée** pour être flashée (sinon « No serial data received »). Pas besoin d'ouvrir la montre.
-- Port du serveur : **47800** (ou le suivant libre). Les montres le trouvent toutes seules.
-- Batterie : la jauge est calibrée au 1er démarrage (profil officiel LilyGO 470 mAh). L'écran d'info affiche aussi la **tension**, plus fiable : environ 4,2 V pleine, 3,7 V à mi-charge, 3,3 V presque vide.
+Firmware 0.4.2 :
+- [ ] Deux montres sur le même numéro : la seconde affiche « Numero deja pris », la Régie « numéro en double ». Appui long pour changer.
+- [ ] Ordinateur éteint ou en veille : la couronne reste réactive pendant que la montre cherche le serveur.
 
-### Émoticônes (firmware 0.4.0, jamais testé sur une vraie montre)
-- [ ] Mettre une montre en 0.4.0 (Réglages › Mise à jour), puis vérifier dans Réglages › Montres, colonne Émoticônes : « Base 24/24 ✓ » au bout d'environ 1 min.
-- [ ] Envoyer une émoticône : couleurs justes (sinon : ordre des octets dans `emoRGB565`, `emoticones.go`), plein écran, vibrations.
-- [ ] Envoyer un texte **pendant** le premier téléchargement : il doit arriver sans retard visible.
-- [ ] Importer une image, l'ajouter à une banque, l'activer : la montre la télécharge ; « Vider les imports » puis retéléchargement.
-- [ ] La note 🎵 (Chanté) est gris foncé sur fond noir : vérifier qu'elle se voit à bout de bras, sinon la remplacer dans `emoticones-base/base.json`.
+## Toutes les montres
 
-### Firmware 0.4.2 (jamais testé sur une vraie montre)
-- [ ] Deux montres sur le même numéro : la seconde affiche « Numéro déjà pris », la Régie « numéro en double » ; appui long sur la seconde pour lui donner un autre numéro.
-- [ ] Laptop éteint ou en veille : la couronne (écran d'info, menu) reste réactive pendant que la montre cherche le serveur.
+- [ ] Installer les autres montres (installation USB), leur donner un numéro, coller une étiquette au dos.
+- [ ] Rebrancher une fois en USB les montres installées avant la 0.2.7.
+- [ ] Signaler vite au vendeur une montre défectueuse.
 
-## 3. Toutes les montres
-- [ ] Installer les autres : page **Installation USB** d'Improlex (Mac ou Windows), puis leur donner un numéro de 1 à 14 avec la couronne. Les 1–2 restantes servent de rechange.
-- [ ] Montres installées avant la 0.2.7 : les rebrancher une fois sur la page d'installation (leur Wi-Fi venait du firmware).
-- [ ] Coller une étiquette avec le numéro au dos de chaque montre.
-- [ ] Signaler rapidement au vendeur une montre défectueuse.
+## Répétition générale
 
-## 4. Répétition générale
-- [ ] Toutes les montres en même temps pendant 2–3 h, avec des messages réguliers.
-- [ ] Mesurer l'**autonomie** : le serveur note la batterie (% et tension) de chaque montre **toutes les 5 min** dans `logs/`. Il suffit de lire le journal après la répétition.
-      Si c'est trop juste : activer `WiFi.setSleep(true)` (un peu plus de latence) et baisser `BRIGHT_*`.
-- [ ] Tester l'**animation public** sur le vrai écran ou projecteur de la salle (lisibilité de loin, durée de 6 s), avec et sans « Révélation public ».
-- [ ] Tester la **portée** dans une vraie salle (routeur caché en coulisse ?).
-- [ ] Tester le **Windows** (`dist/Improlex.exe`), s'il est utilisé un jour : autoriser le pare-feu au premier lancement.
+- [ ] Toutes les montres pendant 2 à 3 h, avec des messages réguliers.
+- [ ] Autonomie : lire la batterie notée toutes les 5 min dans `logs/`. Si c'est trop juste : `WiFi.setSleep(true)` (un peu plus de latence) et baisser `BRIGHT_*`.
+- [ ] Animation et révélation sur le vrai écran ou projecteur de la salle : lisibilité de loin, durée.
+- [ ] Portée du Wi-Fi dans une vraie salle.
+- [ ] Windows, s'il sert un jour : pare-feu au premier lancement.
 
-## 5. Idées pour plus tard (non commencées)
-- Configurer le Wi-Fi depuis la montre elle-même (aujourd'hui : installation USB ou Régie › Réglages).
-- Messages préenregistrés / boutons rapides dans l'admin.
-- Messages programmés (envoi à un moment précis).
-- Thème et habillage de la page public (logo, couleurs du spectacle).
+## Idées (non commencées)
+
+- Configurer le Wi-Fi depuis la montre elle-même.
+- Messages préenregistrés, boutons rapides.
+- Messages programmés.
+- Habillage de la page public (logo, couleurs du spectacle).
 - Export de l'historique du spectacle.
+- Afficher l'adresse de la Régie pour le téléphone (aujourd'hui, seule l'adresse `/public` est affichée).
 - Signer l'app Mac pour éviter l'avertissement au premier lancement.
-
-## Points techniques à retenir
-- Le protocole est décrit dans `README.md`. Le simulateur (`/sim`) suit exactement le même protocole que le firmware.
-- Versions figées pour la stabilité : `espressif32@6.3.0` (Arduino core 2.0.9, version recommandée par LilyGO) et les bibliothèques dans `platformio.ini`. **Ne pas les mettre à jour** sans tester.
-- Courant de charge : 125 mA. **Ne pas l'augmenter**, ça abîme la batterie (recommandation LilyGO).
-- Configuration de l'écran et des broches reprise du dépôt officiel `Xinyuan-LilyGO/TTGO_TWatch_Library`, branche `t-watch-s3`.
-- Noms et photos des participants : `improlex-config.json` et `photos/`, à côté de l'exécutable. Journaux des spectacles : `logs/`.
-- Pour recompiler le serveur : `./build.sh` (produit les versions Mac et Windows dans `dist/`).
-- Installation USB : `install.go` (page `/install`, surveillance des ports) et `flasher.go` (protocole du chargeur en ROM de l'ESP32-S3, porté d'esptool 4.5, sans outil externe).
-  Firmware de base embarqué : `firmware/install/` (`./firmware/make-install.sh` pour le remplacer). Les Wi-Fi sont écrits dans un petit bloc au début de la partition `ffat`, lu une fois par le firmware puis effacé.
