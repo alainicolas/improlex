@@ -183,7 +183,8 @@ func newHub(dataDir string) *Hub {
 	h.cfg = Config{Names: map[string]string{}, Photos: map[string]int64{}}
 	if b, err := os.ReadFile(h.cfgPath); err == nil {
 		if err := json.Unmarshal(b, &h.cfg); err != nil {
-			log.Printf("ATTENTION : %s illisible (%v) — noms et photos par défaut", h.cfgPath, err)
+			// le fichier va être réécrit : on en garde une copie, rien n'est perdu
+			log.Printf("ATTENTION : %s illisible (%v) — noms et photos par défaut ; copie gardée : %s", h.cfgPath, err, keepUnreadable(h.cfgPath, b))
 		}
 		if h.cfg.Names == nil {
 			h.cfg.Names = map[string]string{}
@@ -452,6 +453,15 @@ func ifs(cond bool, a, b string) string {
 const offlineNote = "  [montre hors ligne, sera livré à la reconnexion]"
 
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// keepUnreadable : copie d'un fichier JSON illisible (édité à la main ?) avant qu'il soit réécrit avec les valeurs par défaut
+func keepUnreadable(path string, b []byte) string {
+	bad := strings.TrimSuffix(path, ".json") + ".illisible-" + time.Now().Format("20060102-150405") + ".json"
+	if err := os.WriteFile(bad, b, 0o644); err != nil {
+		return "impossible (" + err.Error() + ")"
+	}
+	return bad
+}
 
 // writeAtomic : écrit dans un fichier temporaire puis le renomme (jamais de fichier à moitié écrit)
 func writeAtomic(path string, b []byte) error {

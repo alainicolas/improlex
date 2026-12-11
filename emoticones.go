@@ -182,7 +182,8 @@ func loadEmoLib(dataDir string) *emoLib {
 	var f emoFile
 	if b, err := os.ReadFile(filepath.Join(l.dir, "emoticones.json")); err == nil {
 		if err := json.Unmarshal(b, &f); err != nil {
-			log.Printf("ATTENTION : emoticones.json illisible (%v) : banques par défaut", err)
+			log.Printf("ATTENTION : emoticones.json illisible (%v) : banques par défaut ; copie gardée : %s", err,
+				keepUnreadable(filepath.Join(l.dir, "emoticones.json"), b))
 		}
 	}
 	for _, im := range f.Imports {
