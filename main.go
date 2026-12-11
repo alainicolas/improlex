@@ -372,6 +372,16 @@ func showTime(text string, late bool) int64 {
 
 func (h *Hub) animate() bool { return h.cfg.Animate == nil || *h.cfg.Animate }
 
+// Au moins une page public connectée (à appeler avec h.mu verrouillé)
+func (h *Hub) publicOpenLocked() bool {
+	for c := range h.viewers {
+		if c.role == "public" {
+			return true
+		}
+	}
+	return false
+}
+
 // Envoi d'un texte, ou d'une émoticône (emo = sa clé, text = son nom)
 func (h *Hub) sendMsg(targets []int, text, emo string) {
 	h.mu.Lock()
@@ -395,6 +405,11 @@ func (h *Hub) sendMsg(targets []int, text, emo string) {
 		h.animBusyUntil = start + dur + animGap
 	}
 	reveal := h.animate() && h.cfg.Reveal
+	if reveal && !h.publicOpenLocked() {
+		// Personne ne voit l'animation : retenir le message ne ferait que retarder les montres
+		reveal = false
+		h.logf("RÉVÉLATION ignorée : aucune page public ouverte, les montres reçoivent tout de suite")
+	}
 	landing := time.Duration(delay+dur) * time.Millisecond
 
 	h.nextID++
@@ -860,7 +875,15 @@ func (h *Hub) resolveTargets(raw json.RawMessage) []int {
 	}
 	var ids []int
 	_ = json.Unmarshal(raw, &ids)
-	return ids
+	// sans doublon : un même destinataire deux fois figerait sa case sur la page public
+	seen, out := map[int]bool{}, ids[:0]
+	for _, id := range ids {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {

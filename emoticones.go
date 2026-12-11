@@ -118,6 +118,14 @@ func emoRGB565(img image.Image) []byte {
 }
 
 func emoDecode(b []byte) (image.Image, error) {
+	// Dimensions lues d'abord : une image géante n'est jamais décodée en mémoire
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Width != emoSize || cfg.Height != emoSize {
+		return nil, errString("l'image doit faire 240 x 240")
+	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return nil, err
@@ -381,12 +389,11 @@ func (h *Hub) watchEmoState(c *client, m inMsg) {
 	if m.Total > 0 && m.Done < m.Total {
 		w.emoSync = "téléchargement " + strconv.Itoa(m.Done) + "/" + strconv.Itoa(m.Total)
 	}
-	if m.Err != "" {
-		w.emoErr = m.Err
+	// La montre fait foi : son erreur est effacée au plan de téléchargement suivant
+	if m.Err != "" && m.Err != w.emoErr {
 		h.logf("ÉMOTICÔNES montre %d : échec %s", w.ID, m.Err)
-	} else if m.Total > 0 {
-		w.emoErr = ""
 	}
+	w.emoErr = m.Err
 	h.emoStatusLocked(w)
 	if wasSync && w.emoSync == "" && w.Emo != nil {
 		h.logf("ÉMOTICÔNES montre %d : banque %s %d/%d, imports %d/%d", w.ID, w.Emo.Bank, w.Emo.Have, w.Emo.Need, w.Emo.Imp, w.Emo.ImpMax)
