@@ -13,6 +13,7 @@ Cherche le symptôme, puis lis la cause et la solution. Les écrans de la montre
 ### Le Mac ou Windows refuse d'ouvrir Improlex
 
 **Cause** : l'app n'est pas signée, le système la bloque à la première ouverture.
+
 **Solution** : suis l'étape 2 du [démarrage rapide](../README.md#démarrage-rapide).
 
 ### Le navigateur ne s'ouvre pas
@@ -22,12 +23,15 @@ Cherche le symptôme, puis lis la cause et la solution. Les écrans de la montre
 ### L'adresse finit par :47801 au lieu de :47800
 
 **Cause** : Improlex tourne déjà, dans une autre fenêtre, ou une autre app utilise le port 47800.
+
 **Risque** : deux Improlex en même temps partagent les mêmes réglages, et les montres restent connectées au premier.
+
 **Solution** : ferme toutes les fenêtres d'Improlex, puis relance-le une seule fois.
 
 ### « Impossible d'ouvrir le port… »
 
 **Cause** : les ports 47800 à 47809 sont tous pris, souvent par plusieurs Improlex lancés. Ou le port demandé avec `-port` est pris.
+
 **Solution** : ferme les autres fenêtres d'Improlex, ou redémarre l'ordinateur.
 
 ### Mot de passe oublié
@@ -72,7 +76,9 @@ Voir aussi [Wi-Fi et routeur](materiel.md#wi-fi-et-routeur).
 ### Numéro en double
 
 **Symptôme** : la Régie affiche « numéro en double », ou une montre affiche « Numero deja pris ».
+
 **Cause** : deux montres ont le même numéro. La première connectée garde la place, la seconde est refusée.
+
 **Solution** : sur la montre qui affiche « Numero deja pris », fais un appui long sur la couronne et choisis un numéro libre.
 
 Avec un firmware antérieur à 0.4.2, les deux montres se chassent à tour de rôle. Éteins-en une, puis change son numéro.
@@ -82,11 +88,13 @@ Une montre du simulateur ne prend jamais la place d'une vraie montre.
 ### Un message reste sur « … envoi »
 
 **Cause** : la montre n'a pas confirmé la réception. Elle est hors ligne, ou la connexion a été coupée.
+
 **Solution** : rien à faire si elle revient vite. À la reconnexion, Improlex lui renvoie son dernier message, sans la faire revibrer s'il était déjà affiché. Seul le dernier message est renvoyé.
 
 ### « Connectée mais non affichée : 9 »
 
 **Cause** : la montre a un numéro plus grand que le nombre de **Montres affichées**. Elle ne reçoit rien.
+
 **Solution** : augmente **Réglages › Montres › Montres affichées**, ou change le numéro de la montre.
 
 ### La mise à jour sans fil ne se fait pas
@@ -108,6 +116,7 @@ Le bouton **Mettre à jour** reste grisé tant qu'aucun firmware n'a été dépo
 ### La Régie affiche « ✗ absente »
 
 **Cause** : la montre n'a pas encore cette image. Elle n'a rien affiché et n'a pas vibré.
+
 **Solution** : regarde la colonne Émoticônes de **Réglages › Montres**.
 
 | La colonne affiche | Solution |
@@ -125,6 +134,7 @@ Choisis la banque active à l'avance, pas juste avant le spectacle. Dans la gril
 ### La grille affiche « Banque vide »
 
 **Cause** : la banque active ne contient aucune image.
+
 **Solution** : choisis une autre banque dans **Réglages › Banque d'émoticônes**, ou ajoute des images à celle-ci.
 
 ## Page public
@@ -132,11 +142,13 @@ Choisis la banque active à l'avance, pas juste avant le spectacle. Dans la gril
 ### La page public reste vide sur un autre appareil
 
 **Cause** : l'adresse `localhost` ne marche que sur l'ordinateur d'Improlex.
+
 **Solution** : sur l'autre appareil, ouvre l'adresse affichée en haut des **Réglages** (`http://192.168.….:47800/public`). Il doit être sur le même Wi-Fi.
 
 ### « connexion au serveur… » en bas à droite
 
 **Cause** : la page ne joint plus Improlex. Il a été fermé, ou le réseau est coupé.
+
 **Solution** : relance Improlex ou rétablis le réseau. La page se reconnecte seule.
 
 ### Les bords de l'écran sont coupés
@@ -150,6 +162,7 @@ Choisis la banque active à l'avance, pas juste avant le spectacle. Dans la gril
 ### Les messages ne s'animent pas, ou la révélation ne marche pas
 
 **Cause** : **Animation public** est décochée. Les messages arrivent alors directement dans les cases.
+
 **Solution** : coche **Animation public**, puis **Révélation public** si besoin. Sans page public ouverte, la révélation est ignorée et les montres reçoivent tout de suite.
 
 ## Installation USB
@@ -172,9 +185,11 @@ Choisis la banque active à l'avance, pas juste avant le spectacle. Dans la gril
 ### « Déjà installée : débranche-la »
 
 **Cause** : cette montre vient d'être installée. Improlex ne la réinstalle pas pendant 2 min.
+
 **Solution** : débranche-la. Pour la réinstaller quand même, attends 2 min avant de la rebrancher.
 
 ### L'installation échoue toujours
 
 **Symptôme** : le port USB apparaît et disparaît en boucle, ou chaque essai échoue.
+
 **Solution** : en dernier recours, mets la montre en mode téléchargement ([Développement](developpement.md#mode-téléchargement-en-dernier-recours)).
