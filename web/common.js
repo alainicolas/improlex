@@ -117,7 +117,7 @@ function pwToggle(input) {
 (() => { const s = document.createElement('style'); s.textContent = `
 .pwwrap{position:relative;display:inline-flex;align-items:center;flex:1;min-width:0}
 .pwwrap>input{width:100%;padding-right:36px!important}
-.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none!important;border:none!important;color:#8b95a3;padding:6px;line-height:0;cursor:pointer;border-radius:6px}
-.pweye:hover{color:#e8ecf1}
+.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none!important;border:none!important;color:var(--pweye,#8b95a3);padding:6px;line-height:0;cursor:pointer;border-radius:6px}
+.pweye:hover{color:var(--pweye-h,#e8ecf1)}
 .ic{display:inline-flex;align-items:center;justify-content:center;line-height:0}`;
   document.head.appendChild(s) })();

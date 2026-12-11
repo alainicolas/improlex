@@ -18,6 +18,9 @@ Le port est **47800** (ou le suivant libre, jusqu’à 47809, s’il est déjà 
 | `http://localhost:47800/sim` | Simulateur de montres, pour tester sans matériel |
 | `http://localhost:47800/install` | Installation USB des montres neuves : firmware + Wi-Fi, automatiquement à chaque branchement |
 
+Sur téléphone (même Wi-Fi, adresse du laptop affichée au lancement), la Régie passe en 2 colonnes de montres, faite pour le doigt ; sur ordinateur, rien ne change.
+**Mini régie** (cases compactes : nom et état, 12 montres visibles sur un téléphone), **message en haut** (zone de message au-dessus des montres) et **thème clair** : Réglages › Régie, mémorisés dans chaque navigateur (thème : Régie, Réglages, connexion, installation USB ; la page public et le simulateur restent sombres).
+
 Premier lancement : macOS → clic droit › Ouvrir (app non signée). Windows → « Informations complémentaires › Exécuter quand même ». Autoriser l'accès réseau quand le pare-feu le demande.
 
 Jusqu’à 14 montres (IDs 1 à 14) ; la Régie choisit combien sont affichées. Disposition commune à la Régie et à la page public (`showLayout`
