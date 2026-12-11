@@ -1,11 +1,20 @@
-## Nouveautés de cette version
+## Nouveautés de cette version (0.4.1)
+- **La Régie sur téléphone** : ouvre-la sur ton téléphone, sur le même Wi-Fi que l'ordinateur (l'adresse s'affiche au lancement, par exemple `http://192.168.0.12:47800/admin`). Les montres passent sur 2 colonnes, faites pour le doigt, et toucher une montre n'ouvre plus le clavier. Sur ordinateur, rien ne change.
+- **Trois options dans Réglages › Régie**, propres à chaque navigateur (le téléphone et l'ordinateur peuvent être réglés différemment) :
+  - **Mini régie** : cases compactes avec la photo, le nom, l'état et un petit aperçu de ce qu'affiche la montre. Sur un téléphone, 12 montres tiennent à l'écran sans défiler.
+  - **Message en haut** : la zone de message passe au-dessus des montres.
+  - **Thème clair** : fond clair pour la Régie et les Réglages. La page public et le simulateur restent sombres.
+
+Pas de nouveau firmware : des montres déjà en 0.4.0 n'ont rien à faire.
+
+## Dans la 0.4.0
 - **Émoticônes** : envoie une image en couleur, en plein écran sur la montre, à la place du texte. Bouton **Émoticônes** à côté du message, choisis l'image (clic, ou flèches + Entrée), puis **Entrée** pour envoyer. Elle apparaît aussi sur l'écran public, avec la même animation que les messages.
 - **36 émoticônes de base** livrées avec l'app (Retours, Émotions, Télécommande : oui / non, émotions, pause, accélère, ralenti, plus fort, chanté…). Tu peux **importer tes propres images** (Réglages › Bibliothèque d'émoticônes, ou glisser un fichier).
 - **Banques** : choisis les émoticônes de la grille (36 au maximum, dans l'ordre que tu veux). La banque « Base » (24) est prête à l'emploi ; duplique-la pour faire la tienne. Un **setup** enregistre la banque utilisée.
 - Les images sont **gardées dans les montres** : pendant le spectacle, l'envoi est instantané. Une montre qui n'a pas l'image n'affiche rien, et la Régie l'indique (« ✗ absente »).
 - **Réglages** réorganisés : Montres en premier (avec l'état des émoticônes de chaque montre), banques et bibliothèque repliables, mise à jour et installation USB des montres en bas.
 
-**Montres** : il faut le **firmware 0.4.0** pour les émoticônes (voir « Mettre à jour les montres » plus bas). Après la mise à jour, chaque montre charge les 36 émoticônes de base en une minute environ (Réglages › Montres, colonne Émoticônes : « Base 24/24 ✓ »).
+**Montres** : il faut le **firmware 0.4.0** (ou plus récent) pour les émoticônes (voir « Mettre à jour les montres » plus bas). Après la mise à jour, chaque montre charge les 36 émoticônes de base en une minute environ (Réglages › Montres, colonne Émoticônes : « Base 24/24 ✓ »).
 
 ## Télécharger
 
@@ -66,6 +75,7 @@ Mot de passe demandé à l'ouverture : **improlex** (à changer dans la Régie, 
 - **Animation public** (sous le message) : le message apparaît en grand avec les photos des destinataires, puis vole vers leurs cases.
 - **Révélation public** (sous le message) : la montre reçoit le message seulement quand il atterrit sur l'écran public.
 - **Réglages › Page public** : marges (si la TV coupe les bords) et titre en haut de l'écran.
+- **Réglages › Régie** (pour ce navigateur) : **Mini régie**, **Message en haut**, **Thème clair**.
 
 Les noms, les photos, les setups et l'historique sont enregistrés automatiquement : dans `Documents/Improlex` sur Mac, et à côté de `Improlex.exe` sur Windows.
 
