@@ -60,10 +60,10 @@ Mot de passe demandé à l'ouverture : **improlex** (à changer dans la Régie, 
 | **Simulateur** (Réglages › Simulateur) | Des montres virtuelles, **pour faire une démo sans les vraies montres**. |
 
 ### Préparer un spectacle
-1. **Montres affichées** (en haut de la Régie) : le nombre de participants, musicien compris.
+1. **Réglages › Montres** › **Montres affichées** : le nombre de participants, musicien compris.
 2. ✎ sur chaque case : nom, photo, et « Musicien » pour les musiciens.
 3. **Réglages › Banque d'émoticônes** : la banque à utiliser (et ses émoticônes, dans « Gérer les banques »).
-4. **Setups** › **Enregistrer l'actuel** sous un nom (la banque d'émoticônes est enregistrée avec). Le jour du spectacle : **Charger**. **Exporter** / **Importer** pour passer d'un ordinateur à l'autre.
+4. **Réglages › Setups** › **Enregistrer l'actuel** sous un nom (la banque d'émoticônes est enregistrée avec). Le jour du spectacle : **Charger**. **Exporter** / **Importer** pour passer d'un ordinateur à l'autre.
 5. Pendant le spectacle : **Show**. Pour en sortir : **Quitter le Show**.
 
 ### Démo rapide sans montres

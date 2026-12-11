@@ -30,11 +30,6 @@ header h1{font-size:18px;margin:0 6px 0 2px;font-weight:600;letter-spacing:-.01e
 #showBtn{border-color:var(--bad);color:var(--show-fg);font-weight:700}
 body.show #showBtn{background:var(--bad);color:#fff}
 /* Menu « Montres affichées » : s'ouvre toujours vers le bas */
-.dd{position:relative}
-#countBtn{display:flex;align-items:center;gap:6px}#countBtn b{color:var(--acc-t)}#countBtn .cs{display:none}
-#countMenu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 10px 30px #0008;grid-template-columns:repeat(7,38px);gap:6px}
-#countMenu.open{display:grid}
-#countMenu button{padding:7px 0;font-variant-numeric:tabular-nums}
 
 /* ---- Régie ---- */
 main{display:grid;grid-template-columns:1fr 300px;gap:20px;padding:20px;max-width:1700px;margin:auto}
@@ -107,7 +102,11 @@ dialog .bigph{width:120px;height:120px;border-radius:50%;margin:0 auto 12px;back
 dialog input[type=text]{width:100%;font-size:17px;padding:10px}
 dialog .btns{display:flex;gap:8px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
 dialog .end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
-#setups{width:520px}
+/* Réglages › Montres : nombre de montres affichées (1 à 14) */
+#countRow{display:flex;flex-wrap:wrap;gap:4px}
+#countRow button{width:34px;padding:6px 0;font-variant-numeric:tabular-nums}
+/* Réglages › Setups */
+#setupList{margin-top:6px}
 .su{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.su .n{flex:1;min-width:0}.su .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn{display:inline-block;background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:8px;text-decoration:none;padding:5px 10px;font-size:13px}.btn:hover{background:var(--btn-h)}
 
@@ -191,7 +190,6 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
   header .sp{flex:0 0 100%;height:0}
   header button{padding:6px 10px;font-size:13px}
   #publicBtn{display:none}
-  #countBtn .cl{display:none}#countBtn .cs{display:inline}
   main{padding:10px;gap:12px}
   /* Montres : 2 colonnes, dans l'ordre des numéros, musiciens à la fin (pas la disposition de la page public) */
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
@@ -225,7 +223,6 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
   #settings table{display:block;overflow-x:auto}
   input[type=text],input[type=password],select{font-size:16px}  /* iPhone : pas de zoom automatique */
   dialog{max-width:calc(100vw - 16px)}
-  #setups{width:auto}
   #bkGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
   #bkGrid .cell{width:auto;height:auto;aspect-ratio:1}
   button,.w{touch-action:manipulation}
@@ -244,8 +241,6 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 }
 </style></head><body>
 <header><span class="dot" id="conn"></span><img class="logo" src="/crown.png" alt=""><h1>Improlex · Régie</h1><span class="badge">SHOW</span><span class="sp"></span>
-  <div class="dd noshow"><button id="countBtn" title="Montres affichées dans la Régie et sur la page public"><span class="cl">Montres affichées</span><span class="cs">Montres</span> <b id="countVal">8</b><span class="ic" id="caret"></span></button><div id="countMenu"></div></div>
-  <button id="setupsBtn" class="noshow" title="Préparer un spectacle : noms, photos, musiciens, nombre de montres">Setups</button>
   <button id="publicBtn" class="noshow" title="Ouvrir la page public (écran de la salle)">Page public</button>
   <button id="setupBtn" class="noshow">Réglages</button>
   <button id="showBtn" title="Mode Show : verrouille tout ce qui ne sert pas pendant le spectacle">Show</button>
@@ -285,7 +280,8 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
 
   <div class="card">
     <h3>Montres</h3>
-    <div class="hint">Coche les montres à régler. Tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
+    <div class="row" style="margin-top:8px"><span>Montres affichées</span><div id="countRow"></div><span class="hint">dans la Régie et sur la page public, musiciens compris</span></div>
+    <div class="hint" style="margin-top:14px">Coche les montres à régler. Tout passe par le Wi-Fi et reste en mémoire dans la montre.</div>
     <table><thead><tr><th><input type="checkbox" id="cAll" title="Toutes"></th><th>N°</th><th>Nom</th><th>État</th><th>Batterie</th><th>Firmware</th><th>Émoticônes</th><th>Wi-Fi utilisé</th><th>Signal</th><th>Lum.</th><th>Réseaux mémorisés</th></tr></thead><tbody id="cRows"></tbody></table>
     <div class="sub"><b>Wi-Fi</b> <span class="hint">3 réseaux mémorisés ; la montre prend celui qui est disponible. Le réseau utilisé en ce moment ne peut pas être modifié.</span>
       <div class="row"><select id="wSlot"><option value="0">Réseau 1</option><option value="1">Réseau 2</option><option value="2">Réseau 3</option></select>
@@ -296,6 +292,15 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
       <div class="row"><button id="emoWipe" class="danger">Vider les imports</button><span class="hint">ceux de la banque active sont retéléchargés aussitôt</span></div></div>
     <div class="sub"><b>Luminosité</b>
       <div class="row"><input type="range" id="lum" min="10" max="100" step="5" value="100"><span id="lumV">100 %</span><button id="lumSend">Appliquer</button></div></div>
+  </div>
+
+  <div class="card">
+    <h3>Setups</h3>
+    <div class="hint">Un setup garde les noms, les photos, les musiciens, le nombre de montres affichées, le titre de la page public et la banque d'émoticônes active. Charger un setup les remplace.</div>
+    <div id="setupList"></div>
+    <div class="row"><input type="text" id="setupName" placeholder="Nom (ex. Match du 12 décembre)" maxlength="60" style="flex:1;min-width:220px"><button id="setupSave" class="primary" style="font-size:15px;padding:9px 14px;white-space:nowrap">Enregistrer l'actuel</button></div>
+    <div class="row"><button id="setupImport">Importer un fichier…</button><input type="file" id="setupFile" accept=".json,application/json" hidden><span id="setupMsg" class="msg hint"></span><span class="sp"></span>
+      <button id="setupReset" class="danger" title="8 montres, Participant 1 à 8, sans photo ni musicien, sans titre">Tout remettre à zéro</button></div>
   </div>
 
   <div class="card">
@@ -369,15 +374,6 @@ html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:fl
   <div class="end"><button id="dlgCancel">Annuler</button><button class="primary" id="dlgOk" style="font-size:15px;padding:8px 18px">Enregistrer</button></div>
 </dialog>
 
-<dialog id="setups">
-  <h3>Setups</h3>
-  <div class="hint" style="margin:0 0 8px">Un setup garde les noms, les photos, les musiciens, le nombre de montres affichées, le titre de la page public et la banque d'émoticônes active. Charger un setup les remplace.</div>
-  <div id="setupList"></div>
-  <div class="row"><input type="text" id="setupName" placeholder="Nom (ex. Match du 12 décembre)" maxlength="60" style="flex:1"><button id="setupSave" class="primary" style="font-size:15px;padding:9px 14px;white-space:nowrap">Enregistrer l'actuel</button></div>
-  <div class="row"><button id="setupReset" class="danger" title="8 montres, Participant 1 à 8, sans photo ni musicien, sans titre">Tout remettre à zéro</button></div>
-  <div class="row"><button id="setupImport">Importer un fichier…</button><input type="file" id="setupFile" accept=".json,application/json" hidden><span id="setupMsg" class="msg hint"></span><span class="sp"></span><button id="setupsClose">Fermer</button></div>
-</dialog>
-
 <dialog id="bankDlg">
   <h3 id="bkTitle">Banque</h3>
   <input type="text" id="bkName" placeholder="Nom de la banque (ex. Match, Cabaret)" maxlength="40">
@@ -404,7 +400,6 @@ const touch = matchMedia('(pointer:coarse)').matches;  // écran tactile (télé
 const where = () => document.documentElement.classList.contains('msgtop') ? 'ci-dessous' : 'ci-dessus';  // montres sous le message ?
 if (matchMedia('(max-width:700px)').matches) document.getElementById('txt').placeholder = 'Message…';
 const ws = connectWS('admin', m => { if (m.type === 'state') { state = m; render(); syncOpts(); renderSettings() } }, on => { $('conn').classList.toggle('on', on); if (!on) loginGuard('/admin') });
-$('caret').innerHTML = ICON.caret;
 pwToggle($('wPass')); pwToggle($('pw'));
 
 const phStyle = w => w.photo ? `style="background-image:url('${w.photo}')"` : '';
@@ -485,7 +480,7 @@ function syncOpts() {
   const st = state.settings, keys = st.shortcuts !== false;
   $('optAnim').checked = st.animate; $('optReveal').checked = st.reveal; $('optReveal').disabled = !st.animate;
   $('optRevealL').classList.toggle('dis', !st.animate);
-  $('countVal').textContent = count();
+  $('countRow').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.n === count()));
   $('optKeys').checked = keys;
   $('optEmo').checked = emoOn(); document.body.classList.toggle('noemo', !emoOn());
   if (!emoOn()) { closeEmo(); if (picked) unpick() }
@@ -591,18 +586,16 @@ function digit(k) {
   render();
 }
 
-// ---- Montres affichées : menu qui s'ouvre vers le bas ----
-for (let i = 1; i <= 14; i++) $('countMenu').innerHTML += `<button data-n="${i}">${i}</button>`;
-$('countBtn').onclick = e => { e.stopPropagation(); $('countMenu').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.n === count())); $('countMenu').classList.toggle('open') };
-$('countMenu').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { ws.send({ type: 'display', count: +b.dataset.n }); $('countMenu').classList.remove('open') } };
-document.addEventListener('click', e => { if (!e.target.closest('.dd')) $('countMenu').classList.remove('open') });
+// ---- Réglages › Montres : nombre de montres affichées (Régie et page public) ----
+for (let i = 1; i <= 14; i++) $('countRow').innerHTML += `<button data-n="${i}">${i}</button>`;
+$('countRow').onclick = e => { const b = e.target.closest('[data-n]'); if (b) cmd({ type: 'display', count: +b.dataset.n }) };
 
 // ---- Page public, Show, historique (Show et historique mémorisés dans ce navigateur) ----
 $('publicBtn').onclick = () => window.open('/public', 'improlex-public');
 function setShow(on) {
   document.body.classList.toggle('show', on); localStorage.setItem('improlex.show', on ? '1' : '');
   $('showBtn').textContent = on ? 'Quitter le Show' : 'Show';
-  if (on) { setSetup(false); setHist(false); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('countMenu').classList.remove('open') }
+  if (on) { setSetup(false); setHist(false); document.querySelectorAll('dialog[open]').forEach(d => d.close()) }
 }
 $('showBtn').onclick = () => { const on = document.body.classList.contains('show'); if (!on || confirm('Quitter le mode Show ? Les réglages redeviennent accessibles.')) setShow(!on) };
 // Historique : replié par défaut ; ouvert seulement si on l'a ouvert (mémorisé dans ce navigateur)
@@ -613,7 +606,7 @@ setHist(!!localStorage.getItem('improlex.hist'));
 // ---- Réglages (page à part) ----
 function setSetup(on) {
   document.body.classList.toggle('setup', on); $('setupBtn').classList.toggle('on', on);
-  if (on) { loadFw(); loadPw(); loadInfo(); loadLib(); renderSettings(); scrollTo(0, 0) }
+  if (on) { loadFw(); loadPw(); loadInfo(); loadLib(); setupSay(''); loadSetups(); renderSettings(); scrollTo(0, 0) }
 }
 $('setupBtn').onclick = () => setSetup(!document.body.classList.contains('setup'));
 $('setupClose').onclick = () => setSetup(false);
@@ -846,8 +839,6 @@ async function loadSetups() {
     <button class="small" data-load="${esc(s.name)}">Charger</button><a class="btn" href="/api/setups?export=${encodeURIComponent(s.name)}" download>Exporter</a><button class="icon" data-del="${esc(s.name)}" title="Supprimer">${ICON.trash}</button></div>`).join('')
     : '<div class="hint">Aucun setup enregistré.</div>';
 }
-$('setupsBtn').onclick = () => { setupSay(''); $('setups').showModal(); loadSetups() };
-$('setupsClose').onclick = () => $('setups').close();
 $('setupList').onclick = async e => {
   const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
   try {

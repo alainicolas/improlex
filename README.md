@@ -13,7 +13,7 @@ Le port est **47800** (ou le suivant libre, jusqu’à 47809, s’il est déjà 
 
 | Page | Rôle |
 |---|---|
-| `http://localhost:47800/admin` | Régie : choisir les destinataires, envoyer, voir l'état des montres ; setups, mode Show, réglages |
+| `http://localhost:47800/admin` | Régie : choisir les destinataires, envoyer, voir l'état des montres ; mode Show ; Réglages (montres affichées, setups, émoticônes, montres…) |
 | `http://localhost:47800/public` | Écran de la salle (double-clic = plein écran). Seule page sans mot de passe |
 | `http://localhost:47800/sim` | Simulateur de montres, pour tester sans matériel |
 | `http://localhost:47800/install` | Installation USB des montres neuves : firmware + Wi-Fi, automatiquement à chaque branchement |
@@ -23,7 +23,7 @@ Sur téléphone (même Wi-Fi, adresse du laptop affichée au lancement), la Rég
 
 Premier lancement : macOS → clic droit › Ouvrir (app non signée). Windows → « Informations complémentaires › Exécuter quand même ». Autoriser l'accès réseau quand le pare-feu le demande.
 
-Jusqu’à 14 montres (IDs 1 à 14) ; la Régie choisit combien sont affichées. Disposition commune à la Régie et à la page public (`showLayout`
+Jusqu’à 14 montres (IDs 1 à 14) ; Réglages › Montres choisit combien sont affichées. Disposition commune à la Régie et à la page public (`showLayout`
 dans `web/common.js`) : nombre impair → la dernière case en demi-ligne à droite ; les montres marquées **musicien** (✎, une ou plusieurs)
 sont toujours le plus à droite, avec une note de musique et un battement léger tant que leur message est affiché.
 Deux montres sur le même numéro : la première garde sa place, la seconde affiche « Numéro déjà pris » (firmware 0.4.2) et la Régie
@@ -33,7 +33,7 @@ l'historique dans `logs/`, à côté de l'exécutable (Mac : `Documents/Improlex
 
 Mot de passe : demandé pour toutes les pages sauf `/public` (cookie de session), jamais pour les montres ; il est enregistré
 dans `improlex-config.json` et reste valable après une relance. Oublié : lancer une fois avec `-reset-password` (remet « improlex »). Mode **Show** (Régie) : masque et verrouille
-tout ce qui ne sert pas pendant le spectacle (réglages, ✎, setups, liens) ; l'historique se replie à part.
+tout ce qui ne sert pas pendant le spectacle (Réglages, donc aussi les setups ; ✎, liens) ; l'historique se replie à part.
 
 ## Protocole (JSON sur WebSocket `/ws?role=watch|admin|public|install`)
 - montre → serveur : `{type:"hello",id,battery,mv,chg,usb,fw,mac,wifi,slot,rssi,lum,emoCap}` (renvoyé sur la même connexion quand la luminosité ou un Wi-Fi change)
