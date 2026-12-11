@@ -874,7 +874,10 @@ $('setupReset').onclick = async () => {
 $('setupImport').onclick = () => $('setupFile').click();
 $('setupFile').onchange = async () => {
   const f = $('setupFile').files[0]; $('setupFile').value = ''; if (!f) return;
-  const r = await fetch('/api/setups?import', { method: 'POST', body: f }); const j = await r.json().catch(() => ({}));
+  let r = await fetch('/api/setups?import', { method: 'POST', body: f }), j = await r.json().catch(() => ({}));
+  if (r.status === 409 && confirm(j.error + ' : le remplacer par ce fichier ?')) {
+    r = await fetch('/api/setups?import&replace', { method: 'POST', body: f }); j = await r.json().catch(() => ({}));
+  }
   if (r.ok) { setupSay('« ' + j.name + ' » importé : clique sur Charger pour l\'utiliser', true); loadSetups() } else setupSay(j.error || 'Fichier refusé');
 };
 
