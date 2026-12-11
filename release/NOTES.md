@@ -1,4 +1,12 @@
-## Nouveautés de cette version (0.4.2)
+## Nouveautés de cette version (0.4.3)
+- **Réglages plus légers** : explications raccourcies, une ligne par carte au plus. Les détails restent dans les infobulles et les messages de confirmation.
+- **Réglages › Régie** : Mini régie, Message en haut et Thème clair sont regroupés sous « Sur ce navigateur ».
+- **Régie** : l'aide du clavier est alignée avec le bouton Envoyer.
+- **Téléphone** : dans les Réglages, l'explication d'une option passe sous l'option au lieu de l'écraser.
+
+Pas de nouveau firmware : des montres déjà en 0.4.2 n'ont rien à faire.
+
+## Dans la 0.4.2
 - **Réglages** : le nombre de **montres affichées** est en haut de la carte Montres, et les **setups** ont leur propre carte, juste en dessous. L'en-tête de la Régie ne garde que Page public, Réglages et Show.
 - **Régie plus fiable** : plus de clic perdu sur une montre quand beaucoup de montres sont connectées.
 - **Page public** : « Effacer l'écran » annule aussi un message en cours d'animation ; une case ne peut plus rester figée.
