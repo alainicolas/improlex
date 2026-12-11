@@ -67,14 +67,18 @@ type Watch struct {
 	Last       *Message  `json:"last"`
 	Sim        bool      `json:"sim"`
 	Photo      string    `json:"photo"`
-	WiFi       []string  `json:"wifi,omitempty"` // noms des 3 réseaux mémorisés
-	Slot       int       `json:"slot"`           // réseau utilisé (0..2), -1 inconnu
-	RSSI       int       `json:"rssi"`           // signal Wi-Fi (dBm)
-	Lum        int       `json:"lum"`            // luminosité (%)
-	OTA        string    `json:"ota,omitempty"`  // état de la mise à jour en cours
-	Musician   bool      `json:"musician"`       // musicien : toujours à droite (Régie et page public)
-	Emo        *watchEmo `json:"emo,omitempty"`  // émoticônes dans la montre (nil : firmware sans émoticônes)
+	WiFi       []string  `json:"wifi,omitempty"`     // noms des 3 réseaux mémorisés
+	Slot       int       `json:"slot"`               // réseau utilisé (0..2), -1 inconnu
+	RSSI       int       `json:"rssi"`               // signal Wi-Fi (dBm)
+	Lum        int       `json:"lum"`                // luminosité (%)
+	OTA        string    `json:"ota,omitempty"`      // état de la mise à jour en cours
+	Musician   bool      `json:"musician"`           // musicien : toujours à droite (Régie et page public)
+	Emo        *watchEmo `json:"emo,omitempty"`      // émoticônes dans la montre (nil : firmware sans émoticônes)
+	Conflict   bool      `json:"conflict,omitempty"` // deux montres annoncent ce numéro
 	conn       *client
+	mac        string   // adresse de la montre connectée (firmware 0.4.2 et plus)
+	replacedAt int64    // dernière connexion remplacée par une autre (firmware sans adresse)
+	flapAt     int64    // deux remplacements rapprochés : sans doute deux montres avec ce numéro
 	emoCap     bool     // firmware avec émoticônes (0.4.0 et plus)
 	emoBase    []string // clés présentes dans les emplacements de base / imports (retour de la montre)
 	emoImp     []string
@@ -154,6 +158,7 @@ type Hub struct {
 	mu         sync.Mutex
 	watches    map[int]*Watch
 	viewers    map[*client]bool // admin + public
+	refused    map[*client]int  // montres refusées : leur numéro est déjà pris par une autre montre
 	installers map[*client]bool // pages /install ouvertes (installation USB active)
 	inst       *installer
 	history    []Message
@@ -168,7 +173,7 @@ type Hub struct {
 }
 
 func newHub(dataDir string) *Hub {
-	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, installers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
+	h := &Hub{watches: map[int]*Watch{}, viewers: map[*client]bool{}, refused: map[*client]int{}, installers: map[*client]bool{}, nextID: time.Now().UnixMilli()}
 	h.cfgPath = filepath.Join(dataDir, "improlex-config.json")
 	// Ancien nom (StageWatch) : on reprend les réglages
 	if old := filepath.Join(dataDir, "stagewatch-config.json"); fileExists(old) && !fileExists(h.cfgPath) {
@@ -317,8 +322,14 @@ func (h *Hub) stateLocked() map[string]any {
 	}
 	sort.Ints(ids)
 	list := make([]*Watch, 0, len(ids))
+	now := time.Now().UnixMilli()
 	for _, id := range ids {
-		list = append(list, h.watches[id])
+		w := h.watches[id]
+		w.Conflict = now-w.flapAt < 60000
+		list = append(list, w)
+	}
+	for _, id := range h.refused {
+		h.watches[id].Conflict = true
 	}
 	hist := h.history
 	if hist == nil {
@@ -531,26 +542,62 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	w := h.watches[id]
-	if w.conn != nil && w.conn != c {
-		// une autre montre avec le même ID : on garde la plus récente
-		h.logf("ATTENTION : deux montres annoncent l'ID %d, la plus récente remplace l'ancienne", id)
-		w.conn.conn.Close()
+	now := time.Now().UnixMilli()
+	// Même connexion, même numéro : la montre publie son nouvel état (luminosité, Wi-Fi), ce n'est pas une connexion
+	if w.conn == c {
+		w.FW = m.FW
+		w.WiFi, w.RSSI, w.Lum, w.Slot = m.WiFi, m.RSSI, m.Lum, -1
+		if m.Slot != nil {
+			w.Slot = *m.Slot
+		}
+		h.setPower(w, m, battery)
+		w.LastSeen = now
+		h.pushState()
+		return
 	}
+	delete(h.refused, c)
 	// La montre a changé de numéro (menu) sur la même connexion : on libère l'ancienne case
 	if old, ok := h.watches[c.id]; ok && c.id != id && old.conn == c {
 		old.conn = nil
 		old.Online = false
 		h.logf("CHANGEMENT de numéro : montre %d devient %d", c.id, id)
 	}
+	c.id = 0
+	if w.conn != nil {
+		switch {
+		case sim && !w.Sim:
+			// Le simulateur ne prend jamais la place d'une vraie montre
+			h.logf("SIMULATEUR : numéro %d déjà pris par une vraie montre, refusé", id)
+			c.push(enc(map[string]any{"type": "taken", "id": id}))
+			h.pushState()
+			return
+		case !sim && !w.Sim && m.MAC != "" && w.mac != "" && m.MAC != w.mac:
+			// Une autre montre a déjà ce numéro : on garde la première, la seconde l'affiche et attend un autre numéro
+			h.refused[c] = id
+			h.logf("ATTENTION : une deuxième montre (%s) annonce le numéro %d, déjà pris par %s : refusée", m.MAC, id, w.mac)
+			c.push(enc(map[string]any{"type": "taken", "id": id}))
+			h.pushState()
+			return
+		case !sim && !w.Sim && (m.MAC == "" || w.mac == ""):
+			// Firmware sans adresse : même montre qui revient, ou deux montres qui se chassent (remplacements rapprochés)
+			if now-w.replacedAt < 30000 {
+				w.flapAt = now
+			}
+			w.replacedAt = now
+			h.logf("ATTENTION : nouvelle connexion pour le numéro %d, l'ancienne est fermée (deux montres avec ce numéro ?)", id)
+		}
+		w.conn.conn.Close() // même montre qui revient (redémarrage), ou une vraie montre qui remplace le simulateur
+	}
 	c.id = id
 	w.conn = c
+	w.mac = m.MAC
 	w.Online = true
 	w.Sim = sim
-	w.FW = m.FW
 	// Nouvelle connexion : l'état de mise à jour précédent n'a plus de sens (la montre a redémarré)
-	if w.OTA != "" {
+	if w.OTA == "redémarrage…" || strings.HasPrefix(w.OTA, "mise à jour") {
 		h.logf("MISE À JOUR montre %d : terminée, firmware %s", id, m.FW)
 	}
+	w.FW = m.FW
 	w.OTA = ""
 	w.WiFi, w.RSSI, w.Lum, w.Slot = m.WiFi, m.RSSI, m.Lum, -1
 	if m.Slot != nil {
@@ -558,7 +605,7 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 	}
 	w.lastBatLog = 0
 	h.setPower(w, m, battery)
-	w.LastSeen = time.Now().UnixMilli()
+	w.LastSeen = now
 	h.logf("CONNEXION montre %d (%s)%s%s", id, w.Name, ifs(sim, " [simulateur]", ""),
 		ifs(m.FW != "", " firmware "+m.FW, ""))
 	// Émoticônes : la montre compare avec ce qu'elle a et télécharge ce qui manque (elle renvoie son état ensuite)
@@ -577,6 +624,10 @@ func (h *Hub) watchHello(c *client, id, battery int, sim bool, m inMsg) {
 func (h *Hub) watchGone(c *client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if _, ok := h.refused[c]; ok {
+		delete(h.refused, c)
+		h.pushState()
+	}
 	if w, ok := h.watches[c.id]; ok && w.conn == c {
 		w.conn = nil
 		w.Online = false
@@ -775,6 +826,7 @@ type inMsg struct {
 	Imp       []string        `json:"imp"`    // …et des emplacements d'imports ("" = libre)
 	Done      int             `json:"done"`   // montre : téléchargement en cours (images faites / à faire)
 	Total     int             `json:"total"`
+	MAC       string          `json:"mac"` // montre : adresse Wi-Fi (repère une même montre qui revient)
 }
 
 // Réseau saisi dans la page /install (keep : mot de passe vide = garder celui déjà enregistré)

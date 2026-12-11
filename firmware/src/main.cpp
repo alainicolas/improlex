@@ -61,6 +61,7 @@ volatile bool pmuIrq = false;
 bool hasDrv = false;
 uint8_t curBright = 0;
 int lumPct = 100;            // luminosité réglée depuis l'admin (10..100 %), appliquée à tous les niveaux
+bool idTaken = false;        // le serveur refuse ce numéro : une autre montre l'utilise déjà
 
 // Wi-Fi : 3 réseaux mémorisés (préférences), écrits par l'installation USB ou depuis l'admin.
 String wifiSsid[3], wifiPass[3];
@@ -282,7 +283,7 @@ void drawTopBar() {
   u8f.setForegroundColor(C_ACC);
   u8f.setCursor(MARGIN, 14);
   u8f.print(String(watchId));
-  frame.fillCircle(30, 9, 3, wsConnected ? C_OK : C_BAD);
+  frame.fillCircle(30, 9, 3, wsConnected && !idTaken ? C_OK : C_BAD);
   int b = batteryPercent();
   if (b >= 0) {
     String s = String(b) + "%";
@@ -365,12 +366,30 @@ void drawMenu() {
   u8f.setCursor((W - u8f.getUTF8Width(b)) / 2, 220); u8f.print(b);
 }
 
+// Numéro refusé par le serveur (une autre montre l'a déjà) : à changer avec la couronne
+void drawTaken() {
+  drawTopBar();
+  u8f.setFont(u8g2_font_helvB14_tf);
+  u8f.setForegroundColor(C_BAD);
+  const char* t = "Numero deja pris";
+  u8f.setCursor((W - u8f.getUTF8Width(t)) / 2, 70); u8f.print(t);
+  u8f.setFont(u8g2_font_fub42_tf);
+  u8f.setForegroundColor(C_ACC);
+  String s = String(watchId);
+  u8f.setCursor((W - u8f.getUTF8Width(s.c_str())) / 2, 150); u8f.print(s);
+  u8f.setFont(u8g2_font_helvR10_tf);
+  u8f.setForegroundColor(C_MUT);
+  const char* a = "appui long : changer";
+  u8f.setCursor((W - u8f.getUTF8Width(a)) / 2, 210); u8f.print(a);
+}
+
 void render() {
   frame.fillSprite(C_BG);
   u8f.begin(frame);
   u8f.setFontMode(1);
   if (menuMode) drawMenu();
   else if (millis() < infoUntil) drawInfo();
+  else if (idTaken) drawTaken();
   else if (curEmo >= 0 && drawEmo(curEmo)) {}  // émoticône : plein écran, sans barre du haut
   else { drawTopBar(); drawMessage(); }
   frame.pushSprite(0, 0);
@@ -390,6 +409,7 @@ void sendHello() {
   d["rssi"] = WiFi.RSSI();
   d["lum"] = lumPct;
   d["emoCap"] = emoPart != nullptr;  // le serveur répond par la liste des émoticônes à avoir (emo-sync)
+  d["mac"] = WiFi.macAddress();      // distingue une montre qui revient d'une autre montre avec le même numéro
   wsSend(d);
 }
 bool otaRequested = false, otaRunning = false;
@@ -642,7 +662,7 @@ void doOta() {
 void onWs(WStype_t type, uint8_t* payload, size_t len) {
   switch (type) {
     case WStype_CONNECTED:
-      wsConnected = true; LOG("WS connecté\n"); sendHello(); emoSendState(); render(); break;
+      wsConnected = true; idTaken = false; LOG("WS connecté\n"); sendHello(); emoSendState(); render(); break;
     case WStype_DISCONNECTED:
       dlStop();   // reprise à la reconnexion (le serveur renvoie emo-sync)
       if (wsConnected) { wsConnected = false; LOG("WS déconnecté\n"); render(); } break;
@@ -700,6 +720,9 @@ void onWs(WStype_t type, uint8_t* payload, size_t len) {
         sendHello();
       } else if (!strcmp(t, "ota")) {
         otaRequested = true;   // exécutée par loop()
+      } else if (!strcmp(t, "taken")) {
+        // Une autre montre a déjà ce numéro : le serveur garde la première, celle-ci l'affiche
+        idTaken = true; buzzShort(); render();
       } else if (!strcmp(t, "clear")) {
         curText = ""; curEmo = -1; if (!screenOff) setBrightness(BRIGHT_IDLE); render();
       }
@@ -764,6 +787,7 @@ void handleButton() {
       menuMode = false;
       if (menuId != watchId) {
         watchId = menuId;
+        idTaken = false;
         prefs.putInt("id", watchId);
         if (wsConnected) sendHello();  // le serveur rattache la montre au nouvel ID
       }

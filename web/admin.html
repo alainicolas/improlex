@@ -66,7 +66,7 @@ body.show .w .edit{display:none}
 .w .last.empty{color:#333;font:bold 3em Arial,sans-serif}
 .w .lt{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 .st.ok{color:var(--ok)}.st.wait{color:var(--warn)}
-.bat.low{color:var(--bad);font-weight:700}
+.bat.low,.w .meta .dup{color:var(--bad);font-weight:700}
 .bar{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap;align-items:center}
 #extra{color:var(--warn);font-size:13px}
 .compose{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -183,7 +183,7 @@ html.minigrid .w .last.empty{font-size:20px}
 html.minigrid .w .ph .num{font-size:9px;line-height:13px;padding:0 3px;bottom:-3px;right:-5px;border-radius:4px}
 html.minigrid .w .lt,html.minigrid .w .edit{display:none}
 html.minigrid .w .meta{display:none}
-html.minigrid .w .meta:has(.bat.low){display:flex}  /* batterie : seulement si elle est faible */
+html.minigrid .w .meta:has(.bat.low),html.minigrid .w .meta:has(.dup){display:flex}  /* seulement batterie faible ou numéro en double */
 
 /* ===== Téléphone (700 px de large au plus) : la Régie au doigt. Rien ici ne s'applique sur ordinateur. ===== */
 @media (max-width:700px){
@@ -419,6 +419,7 @@ const isShown = id => id >= 1 && id <= count() && state.watches.some(w => w.id =
 const layoutNow = () => showLayout(shown().map(w => w.id), id => !!(state.watches.find(w => w.id === id) || {}).musician);
 // État = une pastille discrète (le détail au survol) ; texte seulement quand il faut agir
 function status(w) {
+  if (w.conflict) return ['no', 'Deux montres annoncent ce numéro : la seconde est refusée (lui donner un autre numéro avec la couronne)'];
   if (!w.online) return ['no', 'Hors ligne'];
   if (w.last && w.last.missing) return ['no', 'Émoticône absente de la montre : rien affiché'];
   if (w.last && w.last.pending) return ['wait', 'Révélation en cours'];
@@ -437,7 +438,7 @@ function render() {
       <div class="top">
         <div class="ph" ${phStyle(w)}>${w.photo ? '' : esc(initials(w.name))}<span class="num">${w.id}</span></div>
         <div class="who"><div class="name"><i class="sd ${status(w)[0]}" title="${status(w)[1]}"></i>${w.musician ? '<span class="note" title="Musicien">♪</span>' : ''}${esc(w.name)}</div>
-          <div class="meta">${w.online ? `<span class="bat ${w.battery >= 0 && w.battery < 20 ? 'low' : ''}" title="${w.usb ? 'Câble branché' : 'Sur batterie'}">${batText(w)}${w.usb ? ' · en charge' : ''}</span>` : '<span>Hors ligne</span>'}${w.sim ? '<span>simulateur</span>' : ''}</div></div>
+          <div class="meta">${w.conflict ? '<span class="dup">numéro en double</span>' : ''}${w.online ? `<span class="bat ${w.battery >= 0 && w.battery < 20 ? 'low' : ''}" title="${w.usb ? 'Câble branché' : 'Sur batterie'}">${batText(w)}${w.usb ? ' · en charge' : ''}</span>` : '<span>Hors ligne</span>'}${w.sim ? '<span>simulateur</span>' : ''}</div></div>
       </div>
       <div class="last ${w.last ? '' : 'empty'}">${w.last ? (w.last.emo ? `<img src="/emo/${w.last.emo}.png" alt="" title="${esc(w.last.text)}">` : `<div class="tgrid" data-txt="${esc(w.last.text)}"></div>`) : w.id}</div>
       <div class="lt">${w.last ? `<span>${hhmm(w.last.time)}</span><span>${w.last.missing ? '<span class="st bad" title="La montre n\'a pas cette émoticône : elle n\'a rien affiché">✗ absente</span>' : w.last.acked ? '<span class="st ok">✓ reçu</span>' : w.last.pending ? '<span class="st wait">révélation…</span>' : '<span class="st wait">… envoi</span>'}</span>` : '&nbsp;'}</div>
@@ -625,7 +626,7 @@ function renderSettings() {
     const net = w.online && !w.sim && w.slot >= 0 && w.wifi ? (w.slot + 1) + ' · ' + esc(w.wifi[w.slot]) : '—';
     return `<tr class="${w.online ? '' : 'off'} ${cfgSel.has(w.id) ? 'selrow' : ''}" data-id="${w.id}">
       <td><input type="checkbox" ${cfgSel.has(w.id) ? 'checked' : ''}></td><td>${w.id}</td><td>${w.musician ? '♪ ' : ''}${esc(w.name)}</td>
-      <td>${w.online ? (w.sim ? 'simulateur' : 'connectée') : 'hors ligne'}${w.ota ? `<div class="ota">${esc(w.ota)}</div>` : ''}</td>
+      <td>${w.online ? (w.sim ? 'simulateur' : 'connectée') : 'hors ligne'}${w.ota ? `<div class="ota">${esc(w.ota)}</div>` : ''}${w.conflict ? '<div class="ota" style="color:var(--bad)">numéro en double : la seconde montre est refusée</div>' : ''}</td>
       <td>${w.online ? batText(w) + (w.mv ? ' · ' + (w.mv / 1000).toFixed(2) + ' V' : '') + (w.usb ? ' · câble' : '') : '—'}</td>
       <td>${w.online ? esc(w.fw || '?') : '—'}</td><td>${emoCell(w)}</td><td>${net}</td><td>${w.online && w.rssi ? w.rssi + ' dBm' : '—'}</td><td>${w.online && w.lum ? w.lum + ' %' : '—'}</td>
       <td class="hint">${w.online && !w.sim ? (w.wifi || []).map((n, i) => (i + 1) + '. ' + (n ? esc(n) : '—')).join('  ') : ''}</td></tr>`;

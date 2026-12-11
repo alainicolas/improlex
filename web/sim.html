@@ -19,6 +19,7 @@ input,select,button{font:inherit;background:#2a313b;color:var(--fg);border:1px s
 .msg{position:absolute;left:6px;top:22px;color:#fff;--cw:19px;--ch:27px;--fs:29px}
 .status{position:absolute;top:2px;left:6px;right:6px;display:flex;justify-content:space-between;font:11px Arial;color:#666}
 .idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 64px Arial;color:#333}
+.idle.taken{font:bold 18px Arial;color:#f2555a;text-align:center;padding:24px}
 /* émoticône : plein écran 240 x 240, comme sur la montre */
 .emo{position:absolute;inset:0;width:240px;height:240px;display:none;background:#000}
 .lbl{font-size:12px;color:var(--mut)}
@@ -52,8 +53,10 @@ function makeWatch(id) {
       setTimeout(() => { m.type === 'img' ? showEmo(m.key) : show(m.text); sock.send({ type: 'ack', msgId: m.msgId }) }, 400);
     }
     if (m.type === 'clear') show('');
+    // Une vraie montre a déjà ce numéro : le simulateur ne prend jamais sa place
+    if (m.type === 'taken') { show(''); idle.classList.add('taken'); idle.textContent = 'Numéro ' + id + ' pris par une vraie montre' }
   }, on => { wifi.textContent = on ? '⦿ ok' : '⦿ …'; wifi.style.color = on ? '#3ecf8e' : '#f2555a' });
-  sock.onopen = () => sock.send({ type: 'hello', id, battery, sim: true });
+  sock.onopen = () => { idle.classList.remove('taken'); idle.textContent = id; sock.send({ type: 'hello', id, battery, sim: true }) };
   const hb = setInterval(() => { if (Math.random() < .1) battery = Math.max(0, battery - 1); batEl.textContent = battery + '%'; sock.send({ type: 'hb', battery }) }, 10000);
   const emoEl = el.querySelector('.emo');
   function show(t) { emoEl.style.display = 'none'; renderGrid(msgEl, t); idle.style.display = t ? 'none' : 'flex' }
