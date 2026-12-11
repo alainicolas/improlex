@@ -102,6 +102,7 @@ const ICON = (() => {
     trash: svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>'),
     edit: svg('<path d="M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z"/>'),
     caret: svg('<path d="M6 9l6 6 6-6"/>', 14),
+    smile: svg('<circle cx="12" cy="12" r="9"/><path d="M8.3 14.2s1.4 2.3 3.7 2.3 3.7-2.3 3.7-2.3"/><path d="M9 9.6h.01M15 9.6h.01" stroke-width="2.6"/>', 30),
   };
 })();
 // Champ mot de passe : petit œil discret à droite (afficher / masquer)
