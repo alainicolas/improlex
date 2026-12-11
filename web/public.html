@@ -55,7 +55,7 @@
 #big.in{animation:bigin .55s cubic-bezier(.2,1.15,.4,1) forwards}
 @keyframes bigin{to{opacity:1;transform:none}}
 .fly{position:fixed;z-index:10;transform-origin:0 0;background:#000;border:.6vh solid var(--mc);border-radius:2vh;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;will-change:transform,opacity}
-#off{position:fixed;bottom:1vh;right:1vw;color:#f2555a;font-size:14px;display:none}
+#off{position:fixed;bottom:1vh;right:1vw;color:#5d6672;font-size:14px;display:none}
 @media (prefers-reduced-motion:reduce){.c.land,.c.mus.beating,#who .p.in,#big.in{animation:none}}
 </style></head><body>
 <div id="wrap"><div id="title"></div><div id="grid"></div></div>
@@ -87,10 +87,13 @@ const byId = id => watches.find(w => w.id === id);
 const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
 const isMus = id => !!(byId(id) || {}).musician;
 
+// Coupure : petit texte discret, seulement après 5 s (une relance d'Improlex passe inaperçue dans la salle)
+let offTimer;
 connectWS('public', m => {
   if (m.type === 'state') { watches = m.watches; settings = m.settings || {}; render() }
   if (m.type === 'send') enqueue(m.batch);
-}, on => $('off').style.display = on ? 'none' : 'block');
+  if (m.type === 'cleared') cut(m.ids || []);
+}, on => { clearTimeout(offTimer); if (on) $('off').style.display = 'none'; else offTimer = setTimeout(() => $('off').style.display = 'block', 5000) });
 
 // ---------- Grille de base ----------
 function render() {
@@ -176,16 +179,37 @@ addEventListener('dblclick', () => document.fullscreenElement ? document.exitFul
 // ---------- File d'animation (planning donné par le serveur) ----------
 const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
 let chain = Promise.resolve();
+const pending = new Set();  // envois annoncés et pas encore terminés
+let playing = null;         // envoi en cours de révélation au centre
+// Une case est retenue (elle garde son ancien contenu) tant qu'un envoi doit s'y poser ; chaque envoi la libère une seule fois
+function release(b, id) { if (b.released.has(id)) return; b.released.add(id); holding[id] = Math.max(0, (holding[id] || 1) - 1) }
 function enqueue(b) {
   b.color = nextColor();
+  b.to = [...new Set(b.to)];
   if (!b.dur) { // animation désactivée : mise à jour directe
     for (const id of b.to) { fresh[id] = Date.now(); land(id, b, b.color, false) }
     return;
   }
+  b.released = new Set(); b.cut = new Set(); b.flying = {};
+  b.stop = new Promise(r => b.stopNow = r);
   for (const id of b.to) holding[id] = (holding[id] || 0) + 1;
+  pending.add(b);
   if (b.emo) new Image().src = emoSrc(b.emo);  // chargée avant la révélation
   const startAt = Date.now() + b.delay;
-  chain = chain.then(() => play(b, startAt)).catch(() => {});
+  // quoi qu'il arrive, l'envoi terminé libère ses cases (une case ne reste jamais figée)
+  chain = chain.then(() => play(b, startAt)).catch(() => {}).then(() => { pending.delete(b); b.to.forEach(id => release(b, id)) });
+}
+// « Effacer l'écran » : ces cases ne reçoivent plus rien des envois en attente ou en cours
+function cut(ids) {
+  for (const b of pending) {
+    for (const id of ids) {
+      if (!b.to.includes(id) || b.cut.has(id)) continue;
+      b.cut.add(id); release(b, id);
+      if (b.flying[id]) b.flying[id].remove();
+      if (b === playing) $('who').querySelector(`.p[data-id="${id}"]`)?.remove();
+    }
+    if (b.to.every(id => b.cut.has(id))) b.stopNow();  // plus aucun destinataire : la révélation s'arrête tout de suite
+  }
 }
 function land(id, b, color, shake = true) {
   const c = cell(id); if (!c) return;
@@ -210,13 +234,16 @@ function layoutRect(el) {
   return { left: x, top: y, width: el.offsetWidth, height: el.offsetHeight };
 }
 async function play(b, startAt) {
-  await wait(startAt - Date.now());
+  await Promise.race([wait(startAt - Date.now()), b.stop]);
+  const live = id => !b.cut.has(id);
+  const ids = order.filter(id => b.to.includes(id) && live(id));  // ordre de la page : le musicien en dernier
+  b.to.filter(id => !ids.includes(id)).forEach(id => release(b, id));  // non affichée ou effacée : pas de vol
+  if (!ids.length) return;
+  // Page en retard (fenêtre masquée, ordinateur occupé) : on pose directement, sans rejouer toute la file
+  if (Date.now() > startAt + b.dur) { ids.forEach(id => { release(b, id); land(id, b, b.color, false) }); return }
   const T = b.dur, t0 = Date.now();
   // Révélation : durée donnée par le serveur selon le nombre de mots ; puis vol (1,2 s) et atterrissage
   const tFly = b.show || T * 0.70, tFlyDur = 1200;
-  const ids = order.filter(id => b.to.includes(id));  // ordre de la page : le musicien en dernier
-  b.to.filter(id => !ids.includes(id)).forEach(id => { holding[id] = Math.max(0, (holding[id] || 1) - 1) });  // non affichée : pas de vol
-  if (!ids.length) return;
   const stage = $('stage'), who = $('who'), big = $('big');
   const SW = stage.clientWidth, SH = stage.clientHeight;
   stage.style.setProperty('--mc', b.color);
@@ -241,7 +268,7 @@ async function play(b, startAt) {
   big.classList.toggle('isemo', !!b.emo);
   if (b.emo) $('bigEmo').src = emoSrc(b.emo);
   $('grid').classList.add('dim'); $('title').classList.add('dim');
-  stage.classList.add('on');
+  stage.classList.add('on'); playing = b;
   big.classList.remove('in'); big.style.opacity = ''; big.style.transform = ''; void big.offsetWidth; big.classList.add('in');
   const step = Math.min(220, (T * 0.15) / Math.max(1, n));
   who.querySelectorAll('.p').forEach((p, i) => setTimeout(() => p.classList.add('in'), 150 + i * step));
@@ -251,12 +278,16 @@ async function play(b, startAt) {
   else musIds.forEach(id => { const d = 650 + 150 + ids.indexOf(id) * step; beats(who.querySelector(`.p[data-id="${id}"] .ph`), d, beatEnd - d) });
 
   // --- 2. Vol : une copie du grand écran part vers chaque case ---
-  await wait(t0 + tFly - Date.now());
+  await Promise.race([wait(t0 + tFly - Date.now()), b.stop]);
+  playing = null;
   const from = big.getBoundingClientRect();
   stage.classList.remove('on');
+  $('bigWrap').getAnimations().forEach(a => a.cancel());  // battements du musicien arrêtés si la révélation a été coupée
   setTimeout(() => { $('grid').classList.remove('dim'); $('title').classList.remove('dim') }, 150);  // la grille revient juste après le départ des copies
+  const flyIds = ids.filter(live);
+  if (!flyIds.length) return;  // tout effacé pendant la révélation
   const kCell = cellMetrics();
-  const flights = ids.map((id, i) => {
+  const flights = flyIds.map((id, i) => {
     const f = document.createElement('div'); f.className = 'fly'; f.style.setProperty('--mc', b.color);
     f.style.left = from.left + 'px'; f.style.top = from.top + 'px'; f.style.width = from.width + 'px'; f.style.height = from.height + 'px';
     let target, g;
@@ -273,7 +304,7 @@ async function play(b, startAt) {
       g = document.createElement('div'); g.className = 'tgrid';
       applyMetrics(g, { cw: kCell.cw * S, ch: kCell.ch * S, fs: kCell.fs * S }); renderGrid(g, b.text); f.appendChild(g);
     }
-    document.body.appendChild(f);
+    document.body.appendChild(f); b.flying[id] = f;
     const fg = g.getBoundingClientRect();  // position réelle du texte (ou de l'image) dans le carré volant
     // échelle grille→grille, origine en haut à gauche (transform-origin:0 0)
     const s = target.width / fg.width;
@@ -284,9 +315,8 @@ async function play(b, startAt) {
       { opacity: .85, offset: .5 },
       { transform: `translate(${dx}px,${dy}px) scale(${s})`, borderColor: 'transparent', opacity: 1, offset: 1 }
     ], { duration: tFlyDur, delay: i * 60, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'forwards' }).finished.then(() => {
-      f.remove();
-      holding[id] = Math.max(0, (holding[id] || 1) - 1);
-      land(id, b, b.color);
+      f.remove(); delete b.flying[id];
+      if (live(id)) { release(b, id); land(id, b, b.color) }  // effacée pendant le vol : rien ne se pose
     });
   });
   await Promise.all(flights);
