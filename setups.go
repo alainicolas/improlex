@@ -100,8 +100,8 @@ func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 	for id := 1; id <= maxWatches; id++ {
 		key, sw := strconv.Itoa(id), byID[id]
 		delete(h.cfg.Names, key)
-		if name := []rune(strings.TrimSpace(sw.Name)); len(name) > 0 {
-			h.cfg.Names[key] = string(name[:min(len(name), 40)])
+		if name := cleanName(sw.Name, 40); name != "" {
+			h.cfg.Names[key] = name
 		}
 		delete(h.cfg.Photos, key)
 		_ = os.Remove(h.photoPath(id))
@@ -117,7 +117,7 @@ func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 		w.Name, w.Photo = h.nameOf(id), h.photoOf(id)
 	}
 	h.cfg.Count = max(1, min(maxWatches, s.Count))
-	h.cfg.PublicTitle = s.Title
+	h.cfg.PublicTitle = cleanName(s.Title, 80)
 	h.saveCfg()
 	if s.EmoBank != "" || s.EmoBankName != "" {
 		bk := h.emo.bank(s.EmoBank)
@@ -136,11 +136,6 @@ func (h *Hub) applySetupLocked(s *setupFile) (warn string) {
 		}
 	}
 	return warn
-}
-
-func isImage(b []byte) bool {
-	ct := http.DetectContentType(b)
-	return ct == "image/jpeg" || ct == "image/png" || ct == "image/webp"
 }
 
 // /api/setups : GET liste ; POST {action: save|load|delete|reset, name} ; GET ?export=nom ; POST ?import (corps = fichier)

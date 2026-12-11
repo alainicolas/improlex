@@ -81,10 +81,7 @@ const nextColor = () => PALETTE[paletteIdx++ % PALETTE.length];
 let watches = [], settings = {}, fresh = {}, built = '', order = [];
 const shown = {};     // id -> contenu affiché dans la case (peut être en retard sur le serveur pendant l'animation)
 const holding = {};   // id -> nombre d'animations en attente/en cours vers cette case
-const $ = id => document.getElementById(id);
 const byId = id => watches.find(w => w.id === id);
-// Initiales : « Alain Nicolas » → AN ; « Participant 12 » → P12 (un numéro est gardé en entier)
-const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
 const isMus = id => !!(byId(id) || {}).musician;
 
 // Coupure : petit texte discret, seulement après 5 s (une relance d'Improlex passe inaperçue dans la salle)

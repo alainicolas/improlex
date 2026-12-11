@@ -2,13 +2,12 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Improlex · Régie</title><link rel="icon" href="/crown.png">
 <script>try{const c=document.documentElement.classList;if(localStorage.getItem('improlex.theme')==='light')c.add('light');if(localStorage.getItem('improlex.top'))c.add('msgtop');if(localStorage.getItem('improlex.mini'))c.add('minigrid')}catch(e){}</script>
+<link rel="stylesheet" href="/theme.css">
 <style>
-:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a;
-  --acc-t:var(--acc);--btn:#2a313b;--btn-h:#343c48;--input:#0b0d10;--line-h:#47505d;--line-mus:#4a5260;--edit-h:#2f3742;--line2:#232a33;--mut2:#5d6672;--show-fg:#ffb3b5}
+/* Couleurs communes : theme.css. Propres à la Régie : */
+:root{--acc-t:var(--acc);--line-h:#47505d;--line-mus:#4a5260;--edit-h:#2f3742;--line2:#232a33;--mut2:#5d6672;--show-fg:#ffb3b5}
 /* Thème clair (Réglages › Régie, mémorisé dans ce navigateur). Les mini-écrans des montres restent noirs. */
-html.light{--bg:#f3f4f6;--panel:#fff;--line:#d5dae1;--fg:#1b1f24;--mut:#5c6673;--acc:#f5c000;--ok:#15935a;--warn:#b86e00;--bad:#d63a40;
-  --acc-t:#9a6700;--btn:#eceff3;--btn-h:#e0e4ea;--input:#fff;--line-h:#aab3be;--line-mus:#b7bec8;--edit-h:#e6e9ee;--line2:#e7eaee;--mut2:#9aa3ae;--show-fg:#c62828;
-  --pweye:#5c6673;--pweye-h:#1b1f24}
+html.light{--acc-t:#9a6700;--line-h:#aab3be;--line-mus:#b7bec8;--edit-h:#e6e9ee;--line2:#e7eaee;--mut2:#9aa3ae;--show-fg:#c62828}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 button{background:var(--btn);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
 button:hover{background:var(--btn-h)}button.on{background:var(--acc);color:#111;border-color:var(--acc)}
@@ -404,13 +403,10 @@ let state = { watches: [], history: [], settings: {} }; const sel = new Set(), c
 const touch = matchMedia('(pointer:coarse)').matches;  // écran tactile (téléphone, tablette)
 const where = () => document.documentElement.classList.contains('msgtop') ? 'ci-dessous' : 'ci-dessus';  // montres sous le message ?
 if (matchMedia('(max-width:700px)').matches) document.getElementById('txt').placeholder = 'Message…';
-const $ = id => document.getElementById(id);
 const ws = connectWS('admin', m => { if (m.type === 'state') { state = m; render(); syncOpts(); renderSettings() } }, on => { $('conn').classList.toggle('on', on); if (!on) loginGuard('/admin') });
 $('caret').innerHTML = ICON.caret;
 pwToggle($('wPass')); pwToggle($('pw'));
 
-// Initiales : « Alain Nicolas » → AN ; « Participant 12 » → P12 (un numéro est gardé en entier)
-const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
 const phStyle = w => w.photo ? `style="background-image:url('${w.photo}')"` : '';
 // Montres affichées : 1..count (disposition : showLayout, la même que sur la page public)
 const count = () => state.settings.count || 8;

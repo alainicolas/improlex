@@ -23,6 +23,9 @@ function loginGuard(next) {
   if (Date.now() - loginCheckAt < 3000) return; loginCheckAt = Date.now();
   fetch('/api/info').then(r => { if (r.status === 401) location.href = '/login?next=' + encodeURIComponent(next) }).catch(() => {});
 }
+const $ = id => document.getElementById(id);
+// Initiales : « Alain Nicolas » → AN ; « Participant 12 » → P12 (un numéro est gardé en entier)
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => /^\d+$/.test(x) ? x : x[0].toUpperCase()).join('');
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
 function hhmm(ms) { return new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }
 

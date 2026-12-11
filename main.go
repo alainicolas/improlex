@@ -241,8 +241,7 @@ func (h *Hub) servePhotoAPI(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "image invalide", 400)
 			return
 		}
-		ct := http.DetectContentType(b)
-		if ct != "image/jpeg" && ct != "image/png" && ct != "image/webp" {
+		if !isImage(b) {
 			http.Error(w, "format non supporté", 400)
 			return
 		}
@@ -304,7 +303,7 @@ func enc(v any) []byte { b, _ := json.Marshal(v); return b }
 func (c *client) push(b []byte) {
 	select {
 	case c.send <- b:
-	default: // client trop lent : on le laisse tomber plutôt que bloquer le hub
+	default: // client trop lent (64 trames en attente) : cette trame est abandonnée plutôt que bloquer le hub
 	}
 }
 
@@ -468,6 +467,18 @@ func ifs(cond bool, a, b string) string {
 const offlineNote = "  [montre hors ligne, sera livré à la reconnexion]"
 
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// cleanName : texte saisi sans espaces autour, max caractères au plus
+func cleanName(s string, max int) string {
+	r := []rune(strings.TrimSpace(s))
+	return string(r[:min(len(r), max)])
+}
+
+// isImage : photo acceptée (JPEG, PNG ou WebP)
+func isImage(b []byte) bool {
+	ct := http.DetectContentType(b)
+	return ct == "image/jpeg" || ct == "image/png" || ct == "image/webp"
+}
 
 // keepUnreadable : copie d'un fichier JSON illisible (édité à la main ?) avant qu'il soit réécrit avec les valeurs par défaut
 func keepUnreadable(path string, b []byte) string {
@@ -1053,8 +1064,7 @@ func (h *Hub) handle(c *client, m inMsg) {
 				h.cfg.Count = m.Count
 			}
 			if m.Title != nil {
-				t := []rune(strings.TrimSpace(*m.Title))
-				h.cfg.PublicTitle = string(t[:min(len(t), 80)])
+				h.cfg.PublicTitle = cleanName(*m.Title, 80)
 			}
 			if m.Margin != nil {
 				h.cfg.PublicMargin = max(0, min(15, *m.Margin))
@@ -1071,11 +1081,7 @@ func (h *Hub) handle(c *client, m inMsg) {
 		case "rename":
 			h.mu.Lock()
 			if w, ok := h.watches[m.ID]; ok {
-				name := []rune(m.Name)
-				if len(name) > 40 {
-					name = name[:40]
-				}
-				h.cfg.Names[strconv.Itoa(m.ID)] = string(name)
+				h.cfg.Names[strconv.Itoa(m.ID)] = cleanName(m.Name, 40)
 				w.Name = h.nameOf(m.ID)
 				if m.Musician != nil {
 					h.setMusician(m.ID, *m.Musician)

@@ -67,13 +67,15 @@ type emoBank struct {
 
 // Fichier emoticones/emoticones.json (images importées, banques créées, banque active)
 type emoFile struct {
-	Imports []struct {
-		Key   string `json:"key"`
-		Name  string `json:"name"`
-		Added int64  `json:"added"`
-	} `json:"imports"`
-	Banks  []emoBank `json:"banks"`
-	Active string    `json:"active"`
+	Imports []emoImportRec `json:"imports"`
+	Banks   []emoBank      `json:"banks"`
+	Active  string         `json:"active"`
+}
+
+type emoImportRec struct {
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Added int64  `json:"added"`
 }
 
 type emoLib struct {
@@ -139,11 +141,6 @@ func emoDecode(b []byte) (image.Image, error) {
 type errString string
 
 func (e errString) Error() string { return string(e) }
-
-func cleanName(s string, max int) string {
-	r := []rune(strings.TrimSpace(s))
-	return string(r[:min(len(r), max)])
-}
 
 func loadEmoLib(dataDir string) *emoLib {
 	l := &emoLib{dir: filepath.Join(dataDir, "emoticones"), byID: map[string]*emoImage{}, byKey: map[string]*emoImage{}}
@@ -226,18 +223,9 @@ func loadEmoLib(dataDir string) *emoLib {
 }
 
 func (l *emoLib) save() {
-	f := emoFile{Banks: []emoBank{}}
-	f.Imports = make([]struct {
-		Key   string `json:"key"`
-		Name  string `json:"name"`
-		Added int64  `json:"added"`
-	}, 0, len(l.imports))
+	f := emoFile{Banks: []emoBank{}, Imports: make([]emoImportRec, 0, len(l.imports))}
 	for _, e := range l.imports {
-		f.Imports = append(f.Imports, struct {
-			Key   string `json:"key"`
-			Name  string `json:"name"`
-			Added int64  `json:"added"`
-		}{e.Key, e.Name, e.Added})
+		f.Imports = append(f.Imports, emoImportRec{e.Key, e.Name, e.Added})
 	}
 	f.Banks = append(f.Banks, l.banks[1:]...)
 	f.Active = l.active

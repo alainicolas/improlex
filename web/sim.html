@@ -38,7 +38,6 @@ input,select,button{font:inherit;background:#2a313b;color:var(--fg);border:1px s
 // Affichage identique au firmware : grille fixe 12 x 8 (voir renderGrid dans common.js).
 const ac = new (window.AudioContext || window.webkitAudioContext)();
 function beep() { if (!document.getElementById('snd').checked) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 180; o.type = 'square'; g.gain.value = .05; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .35) }
-const sims = [];
 function makeWatch(id) {
   const el = document.createElement('div'); el.className = 'watch';
   el.innerHTML = `<div class="case"><div class="screenWrap"><div class="screen"><div class="status"><span class="wifi">⦿ …</span><span class="bat"></span></div><div class="idle">${id}</div><div class="msg tgrid"></div><img class="emo" alt=""></div></div></div><div class="lbl">Montre ${id}</div>`;
@@ -57,11 +56,10 @@ function makeWatch(id) {
     if (m.type === 'taken') { show(''); idle.classList.add('taken'); idle.textContent = 'Numéro ' + id + ' pris par une vraie montre' }
   }, on => { wifi.textContent = on ? '⦿ ok' : '⦿ …'; wifi.style.color = on ? '#3ecf8e' : '#f2555a' });
   sock.onopen = () => { idle.classList.remove('taken'); idle.textContent = id; sock.send({ type: 'hello', id, battery, sim: true }) };
-  const hb = setInterval(() => { if (Math.random() < .1) battery = Math.max(0, battery - 1); batEl.textContent = battery + '%'; sock.send({ type: 'hb', battery }) }, 10000);
+  setInterval(() => { if (Math.random() < .1) battery = Math.max(0, battery - 1); batEl.textContent = battery + '%'; sock.send({ type: 'hb', battery }) }, 10000);
   const emoEl = el.querySelector('.emo');
   function show(t) { emoEl.style.display = 'none'; renderGrid(msgEl, t); idle.style.display = t ? 'none' : 'flex' }
   function showEmo(key) { renderGrid(msgEl, ''); idle.style.display = 'none'; emoEl.src = '/emo/' + key + '.png'; emoEl.style.display = 'block' }
-  return { el, close() { clearInterval(hb); sock.onclose = null } };
 }
 function setScale() {
   const v = document.getElementById('scale').value;
@@ -75,5 +73,5 @@ function rebuild() { location.hash = n.value; location.reload() }
 n.onchange = rebuild;
 if (location.hash) n.value = location.hash.slice(1);
 document.getElementById('scale').onchange = setScale; setScale();
-for (let i = 1; i <= +n.value; i++) sims.push(makeWatch(i));
+for (let i = 1; i <= +n.value; i++) makeWatch(i);
 </script></body></html>

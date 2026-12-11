@@ -2,9 +2,9 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Improlex · Installation USB</title><link rel="icon" href="/crown.png">
 <script>try{if(localStorage.getItem('improlex.theme')==='light')document.documentElement.classList.add('light')}catch(e){}</script>
+<link rel="stylesheet" href="/theme.css">
 <style>
-:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a;--btn:#2a313b;--btn-h:#343c48;--input:#0b0d10;--track:#0b0d10}
-html.light{--bg:#f3f4f6;--panel:#fff;--line:#d5dae1;--fg:#1b1f24;--mut:#5c6673;--acc:#f5c000;--ok:#15935a;--warn:#b86e00;--bad:#d63a40;--btn:#eceff3;--btn-h:#e0e4ea;--input:#fff;--pweye:#5c6673;--pweye-h:#1b1f24;--track:#e6e9ee}
+:root{--track:#0b0d10}html.light{--track:#e6e9ee}  /* couleurs communes : theme.css */
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0;font-weight:600}header .sp{flex:1}header a{color:var(--mut);font-size:13px;text-decoration:none}header a:hover{color:var(--fg)}
@@ -56,7 +56,6 @@ ol{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:13px}ol li{margin
 </main>
 <script src="/common.js"></script>
 <script>
-const $ = id => document.getElementById(id);
 let st = { wifi: [], jobs: [] }, formLoaded = false, saving = false;
 const ws = connectWS('install', m => {
   if (m.type === 'install') { st = m; if (!formLoaded || saving) fillForm(); render() }

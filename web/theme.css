@@ -1,0 +1,4 @@
+/* Couleurs communes à la Régie, à la connexion et à l'installation USB (la page public et le simulateur ont les leurs).
+   Thème clair : classe « light » sur <html>, posée dès le <head> de chaque page (Réglages › Régie, mémorisé dans le navigateur). */
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--fg:#e8ecf1;--mut:#8b95a3;--acc:#ffd23f;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a;--btn:#2a313b;--btn-h:#343c48;--input:#0b0d10}
+html.light{--bg:#f3f4f6;--panel:#fff;--line:#d5dae1;--fg:#1b1f24;--mut:#5c6673;--acc:#f5c000;--ok:#15935a;--warn:#b86e00;--bad:#d63a40;--btn:#eceff3;--btn-h:#e0e4ea;--input:#fff;--pweye:#5c6673;--pweye-h:#1b1f24}
