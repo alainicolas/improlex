@@ -8,6 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 APPV="$(sed -n 's/^const appVersion = "\(.*\)"/\1/p' main.go)"
 [ "$V" = "$APPV" ] || { echo "version $V différente de appVersion ($APPV) dans main.go"; exit 1; }
 ./build.sh >/dev/null
+COPYRIGHT="$(sed -n 's/^COPYRIGHT="\(.*\)"$/\1/p' build.sh)"  # défini dans build.sh
 OUT="$(mktemp -d)"
 mk_app() { # $1 binaire dans dist/, $2 nom du zip
   A="$OUT/Improlex.app"; rm -rf "$A"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
@@ -15,18 +16,21 @@ mk_app() { # $1 binaire dans dist/, $2 nom du zip
   cat > "$A/Contents/MacOS/Improlex" <<'SH'
 #!/bin/sh
 # Ouvre Improlex dans une fenêtre Terminal (adresse visible, fermer = arrêter).
-# Noms, photos, setups et journaux : ~/Documents/Improlex (repris de ~/Documents/StageWatch, l'ancien nom)
+# Le programme est d'abord copié hors de l'app (macOS peut lancer l'app depuis un dossier temporaire),
+# dans ~/Library/Application Support/Improlex. Ses données (~/Documents/Improlex) sont gérées par Improlex lui-même :
+# ce lanceur n'écrit pas dans Documents, macOS peut le lui refuser.
 DIR="$(cd "$(dirname "$0")" && pwd)"
-D="$HOME/Documents/Improlex"
-[ -d "$HOME/Documents/StageWatch" ] && [ ! -d "$D" ] && mv "$HOME/Documents/StageWatch" "$D"
-mkdir -p "$D"
-rm -f "$D/.stagewatch"
-cp -f "$DIR/improlex-bin" "$D/.improlex" && chmod +x "$D/.improlex"
-open -a Terminal "$D/.improlex"
+B="$HOME/Library/Application Support/Improlex"
+# Copie puis renommage : un Improlex déjà ouvert garde son fichier intact
+if mkdir -p "$B" && cp -f "$DIR/improlex-bin" "$B/improlex-bin.tmp" && chmod +x "$B/improlex-bin.tmp" && mv -f "$B/improlex-bin.tmp" "$B/improlex-bin"; then
+  open -a Terminal "$B/improlex-bin"
+else
+  osascript -e 'display alert "Improlex n’a pas pu démarrer" message "Impossible de copier le programme dans ~/Library/Application Support/Improlex."' >/dev/null
+fi
 SH
   chmod +x "$A/Contents/MacOS/Improlex" "$A/Contents/MacOS/improlex-bin"
-  # Icône : la couronne du logo
-  if sips -s format icns web/crown.png --out "$A/Contents/Resources/Improlex.icns" >/dev/null 2>&1; then ICON="<key>CFBundleIconFile</key><string>Improlex</string>"; else ICON=""; fi
+  # Icône : la couronne (release/icone/)
+  cp release/icone/Improlex.icns "$A/Contents/Resources/Improlex.icns"
   cat > "$A/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -36,7 +40,9 @@ SH
 <key>CFBundleIdentifier</key><string>com.alainicolas.improlex</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$V</string>
-$ICON
+<key>CFBundleVersion</key><string>$V</string>
+<key>CFBundleIconFile</key><string>Improlex</string>
+<key>NSHumanReadableCopyright</key><string>$COPYRIGHT</string>
 </dict></plist>
 PL
   (cd "$OUT" && ditto -c -k --keepParent Improlex.app "$2" && rm -rf Improlex.app)

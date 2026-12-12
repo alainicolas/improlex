@@ -10,3 +10,4 @@ improlex-config.*.json
 setups/
 /firmware.bin
 *.tmp
+*.syso

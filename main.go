@@ -30,7 +30,7 @@ import (
 var webFS embed.FS
 
 // Version d'Improlex (l'app). Le firmware des montres a sa propre version (FW_VERSION dans firmware/src/config.h).
-const appVersion = "1.0.0"
+const appVersion = "1.0.1"
 
 const (
 	maxText      = 120 // garde-fou ; la vraie limite est l'écran 12 x 8 (vérifiée par l'admin)
@@ -1248,12 +1248,40 @@ func dataDir() string {
 	if err != nil {
 		return "."
 	}
+	// App Mac : le lanceur copie improlex-bin hors de l'app et l'ouvre dans Terminal ; données dans ~/Documents/Improlex
+	if runtime.GOOS == "darwin" && filepath.Base(exe) == "improlex-bin" {
+		md, err := macDataDir()
+		if err == nil {
+			return md
+		}
+		fmt.Println("attention : ~/Documents/Improlex inaccessible (" + err.Error() + "), données à côté du programme")
+	}
 	d := filepath.Dir(exe)
 	// go run : exécutable temporaire -> utiliser le dossier courant
 	if filepath.Base(filepath.Dir(d)) == "go-build" || filepath.HasPrefix(d, os.TempDir()) {
 		return "."
 	}
 	return d
+}
+
+// Dossier de données de l'app Mac. Lu et écrit par Improlex lui-même (lancé par Terminal, qui a accès à Documents) :
+// le lanceur de l'app n'y touche plus, macOS lui refusait parfois l'accès.
+func macDataDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	d := filepath.Join(home, "Documents", "Improlex")
+	if _, err := os.Stat(d); os.IsNotExist(err) {
+		_ = os.Rename(filepath.Join(home, "Documents", "StageWatch"), d) // ancien nom, s'il existe
+	}
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		return "", err
+	}
+	// Copies du programme faites par les lanceurs d'avant la 1.0.1 : inutiles
+	os.Remove(filepath.Join(d, ".improlex"))
+	os.Remove(filepath.Join(d, ".stagewatch"))
+	return d, nil
 }
 
 // Annonce UDP en broadcast : les montres découvrent le laptop sans IP fixe.

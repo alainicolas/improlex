@@ -38,7 +38,7 @@ Le simulateur (`/sim`) suit exactement le même protocole que le firmware.
 | `emoticones-base/` | 36 PNG de base, `base.json`, `make.py`, licence |
 | `firmware/` | Firmware PlatformIO ; `install/` contient les images flashées par l'installation USB |
 | `build.sh` | Exécutables Mac et Windows dans `dist/` |
-| `release/` | `make-release.sh` et `NOTES.md` |
+| `release/` | `make-release.sh`, `NOTES.md` ; `icone/` : icônes de l'app (`.icns` Mac, `.ico` Windows) et leurs sources SVG |
 | `NEXTSTEPS.md` | État du projet et ce qui reste à tester |
 
 ## Lancer et compiler le serveur
@@ -58,7 +58,7 @@ go run .            # serveur de développement
 
 Le serveur teste aussi `127.0.0.1` avant de prendre un port : une autre app qui n'écoute qu'en local masquerait Improlex dans le navigateur.
 
-**Dossier de données** : celui de l'exécutable. Avec `go run .`, c'est le dossier courant ; les fichiers créés à la racine du dépôt sont ignorés par git. L'app Mac copie l'exécutable dans `~/Documents/Improlex/.improlex` et le lance dans le Terminal.
+**Dossier de données** : celui de l'exécutable. Avec `go run .`, c'est le dossier courant ; les fichiers créés à la racine du dépôt sont ignorés par git. L'app Mac copie l'exécutable dans `~/Library/Application Support/Improlex/improlex-bin` (hors de l'app, que macOS peut lancer depuis un dossier temporaire) et le lance dans le Terminal. Sous ce nom, Improlex range ses données dans `~/Documents/Improlex` : c'est lui qui y écrit, pas le lanceur, auquel macOS peut refuser l'accès à Documents.
 
 ## Fichiers de données
 
@@ -300,5 +300,7 @@ Improlex et le firmware ont chacun leur version : `appVersion` dans `main.go` (a
 2. Fusionne dans `main`, puis lance `./release/make-release.sh 1.0.1` depuis `main` à jour. Le script refuse une version différente de `appVersion`.
 
 Le script compile le serveur, fait les zips (`Improlex-Mac-Apple-Silicon.zip`, `Improlex-Mac-Intel.zip`, `Improlex-Windows.zip`), compile `Improlex-firmware.bin`, crée et pousse le tag `v1.0.1`, puis publie la release avec `release/NOTES.md`. Il faut `gh` connecté et PlatformIO.
+
+Icône et fiche de l'app (version, copyright `COPYRIGHT` dans `build.sh`) : l'app Mac reçoit `release/icone/Improlex.icns` (Finder › Lire les informations) ; `build.sh` intègre `Improlex.ico` et la fiche dans `Improlex.exe` avec go-winres, téléchargé par `go run` au premier build (Propriétés › Détails). Pour changer l'icône, modifie les SVG de `release/icone/`, exporte-les en PNG 1024 px, puis refais le `.icns` avec `iconutil` et le `.ico` (16 à 256 px).
 
 `release/NOTES.md` est affiché sur la page de la release : ses liens doivent être absolus (`https://github.com/alainicolas/improlex/blob/main/…`).
