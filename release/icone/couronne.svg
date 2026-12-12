@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-8 -30 231 231"><defs>
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="166"><stop offset="0" stop-color="#F8D43C"/><stop offset="1" stop-color="#E2B105"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B8A3C"/><stop offset="1" stop-color="#025F22"/></linearGradient>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#00260C" flood-opacity=".45"/></filter>
+  <filter id="ish" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".28"/></filter>
+</defs><g fill="url(#gold)"><path d="M48,140 L14,52 L19,52 L63,118 L55,24 L60,24 L93,115 L105,13 L110,13 L122,115 L155,24 L160,24 L152,118 L196,52 L201,52 L167,140 Q107.5,118 48,140 Z" stroke-linejoin="round"/><circle cx="16.5" cy="52" r="13"/><circle cx="57.5" cy="24" r="13"/><circle cx="107.5" cy="13" r="13"/><circle cx="157.5" cy="24" r="13"/><circle cx="198.5" cy="52" r="13"/><path d="M52,154 Q107.5,132 163,154" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round"/></g></svg>

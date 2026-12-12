@@ -1,6 +1,6 @@
 # Improlex : prochaines étapes
 
-## État (12/12/2026, Improlex 1.0.0, firmware 0.5.0)
+## État (12/12/2026, Improlex 1.0.1, firmware 0.5.0)
 
 - **Terminés** : serveur, Régie (ordinateur et téléphone), page public, simulateur, installation USB. Revue de code complète faite.
 - **Firmware 0.4.2** : testé sur la 1re montre pour le flash, la connexion, les messages et la vibration (3 × 0,4 s à 50 %, validée).

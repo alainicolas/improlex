@@ -38,7 +38,7 @@ Cherche le symptôme, puis lis la cause et la solution. Les écrans de la montre
 
 **Solution** : ferme Improlex, puis relance-le avec l'option `-reset-password`. Le mot de passe redevient **improlex**.
 
-- **Mac** : dans le Terminal, tape `~/Documents/Improlex/.improlex -reset-password`.
+- **Mac** : dans le Terminal, tape `~/Library/Application\ Support/Improlex/improlex-bin -reset-password`.
 - **Windows** : dans le dossier d'Improlex, ouvre un terminal et tape `.\Improlex.exe -reset-password`.
 
 Improlex démarre normalement dans cette fenêtre. Change le mot de passe dans **Réglages › Accès**.

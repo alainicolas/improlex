@@ -1,3 +1,10 @@
+## Nouveautés de la 1.0.1
+- **Improlex a son icône** : la couronne, sur Mac et sur Windows.
+- **Fiche de l'app** : version et auteur visibles dans Finder › Lire les informations (Mac) ou Propriétés › Détails (Windows).
+- **Mac : les mises à jour se lancent vraiment.** Avant, macOS pouvait bloquer la nouvelle version, et l'ancienne démarrait sans prévenir. Tes données restent dans Documents › Improlex.
+
+**Montres** : rien à faire, le firmware reste en 0.5.0.
+
 ## Nouveautés de la 1.0.0
 - **Improlex passe en 1.0**. Le firmware des montres a maintenant sa propre version : **0.5.0**. La version d'Improlex est affichée en haut des Réglages.
 - **Tester un réseau** (Réglages › Montres › Wi-Fi) : la montre essaie un de ses Wi-Fi quelques secondes, puis revient seule. Le tableau affiche le résultat : « OK » avec le signal, « introuvable » ou « refusé (mot de passe ?) ».
